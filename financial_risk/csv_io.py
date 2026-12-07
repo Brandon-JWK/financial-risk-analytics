@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .scenarios import BASELINE, SCENARIOS, FinancialRecord, calculate_scenario
+from .scenarios import BASELINE, SCENARIOS, FinancialRecord, calculate_scenario, round_money
 
 
 FINANCIAL_COLUMNS = (
@@ -71,18 +71,18 @@ def load_financials(path: Path) -> list[FinancialRecord]:
     return records
 
 
-def _financial_row(record: FinancialRecord) -> tuple[str, str, str, str, str, int]:
+def financial_row(record: FinancialRecord) -> tuple[str, str, str, str, str, int]:
     return (
         record.company_id,
         record.month.isoformat(),
-        format(record.revenue_sgd, ".2f"),
-        format(record.operating_cost_sgd, ".2f"),
-        format(record.debt_sgd, ".2f"),
+        format(round_money(record.revenue_sgd), ".2f"),
+        format(round_money(record.operating_cost_sgd), ".2f"),
+        format(round_money(record.debt_sgd), ".2f"),
         record.annual_rate_bps,
     )
 
 
-def _scenario_rows(records: Sequence[FinancialRecord]) -> Iterable[tuple[object, ...]]:
+def scenario_rows(records: Sequence[FinancialRecord]) -> Iterable[tuple[object, ...]]:
     for record in records:
         baseline = calculate_scenario(record, BASELINE)
         for scenario in SCENARIOS:
@@ -90,7 +90,7 @@ def _scenario_rows(records: Sequence[FinancialRecord]) -> Iterable[tuple[object,
                 result = baseline if scenario is BASELINE else calculate_scenario(record, scenario)
             except ValueError as error:
                 raise ValueError(f"{record.company_id}/{record.month}/{scenario.scenario_id}: {error}") from error
-            yield _financial_row(record) + (
+            yield financial_row(record) + (
                 scenario.scenario_id,
                 scenario.revenue_change_pct,
                 scenario.annual_rate_shock_bps,
@@ -111,7 +111,11 @@ def _write_csv(path: Path, columns: Sequence[str], rows: Iterable[Sequence[objec
         writer.writerows(rows)
 
 
-def write_run(output_dir: Path, records: Sequence[FinancialRecord]) -> None:
+def write_run(
+    output_dir: Path,
+    records: Sequence[FinancialRecord],
+    results: Iterable[Sequence[object]] | None = None,
+) -> None:
     if output_dir.exists() or output_dir.is_symlink():
         raise ValueError(f"output path already exists: {output_dir}")
 
@@ -119,6 +123,8 @@ def write_run(output_dir: Path, records: Sequence[FinancialRecord]) -> None:
     with TemporaryDirectory(prefix=".financial-risk-", dir=output_dir.parent) as temporary_dir:
         staged_output = Path(temporary_dir) / "run"
         staged_output.mkdir()
-        _write_csv(staged_output / "financials.csv", FINANCIAL_COLUMNS, map(_financial_row, records))
-        _write_csv(staged_output / "scenario_results.csv", RESULT_COLUMNS, _scenario_rows(records))
+        _write_csv(staged_output / "financials.csv", FINANCIAL_COLUMNS, map(financial_row, records))
+        _write_csv(
+            staged_output / "scenario_results.csv", RESULT_COLUMNS, scenario_rows(records) if results is None else results,
+        )
         staged_output.rename(output_dir)

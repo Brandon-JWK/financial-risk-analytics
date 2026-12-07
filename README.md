@@ -36,12 +36,33 @@ The calculator rounds revenue and interest to cents using decimal arithmetic and
 
 For a company with monthly revenue of S$100,000, operating cost of S$80,000 and debt of S$120,000 at 6%, the baseline interest expense is S$600 and pre-tax profit is S$19,400. Under the combined scenario, revenue falls to S$90,000 and interest rises to S$800. Pre-tax profit falls to S$9,200, a S$10,200 decline.
 
+## Store and verify a run in PostgreSQL
+
+The database tools use PostgreSQL 18 and Psycopg. The Windows bootstrap starts an independent, loopback-only cluster in your local application data on port 55432. It keeps generated local connection details out of the repo and leaves your existing PostgreSQL services alone. Set `FINRISK_PG_BIN` in PowerShell if PostgreSQL is in a different installation directory.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-db.txt
+.\.venv\Scripts\python.exe -m financial_risk.local_postgres start
+.\.venv\Scripts\python.exe -m financial_risk.database load --input data/my-run/financials.csv
+.\.venv\Scripts\python.exe -m financial_risk.database export --output-dir data/my-sql-run
+$env:FINRISK_TEST_POSTGRES = "1"
+.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider -q
+Remove-Item Env:FINRISK_TEST_POSTGRES
+```
+
+The project stores financial inputs and definitions in typed tables. The SQL view calculates results independently. The loader compares each field with Python and rolls back the load if they differ. Reimporting the same inputs under the same model version and scenario definitions reuses the existing run ID. Export accepts `--run <run_id>` for a particular saved run and otherwise uses the most recently created run.
+
+The project user is `finrisk_writer`, with SELECT and INSERT permissions on the input tables and SELECT on the results view. The database is `finrisk` at `127.0.0.1:55432`. An existing dedicated project database that has already applied [the initial SQL](sql/001_initial.sql) can be used through the `FINRISK_DATABASE_URL` environment variable. Stop the bundled cluster with `python -m financial_risk.local_postgres stop` when you finish.
+
 ## Project layout
 
 - `financial_risk/generate_data.py` creates reproducible fictional observations.
 - `financial_risk/scenarios.py` validates model inputs and calculates one company-month and scenario without file or database access.
 - `financial_risk/csv_io.py` validates CSV structure and company-month uniqueness, then stages both outputs before finalising a run.
+- `financial_risk/database.py` imports, reconciles and exports immutable runs.
+- `financial_risk/local_postgres.py` provisions the local cluster and writer role.
+- `sql/001_initial.sql` defines the run, input and scenario tables and the independent SQL calculation.
 - `tests/` verifies hand-calculated values, zero shock, invalid input, reproducibility and the command-line workflow.
 - [Data dictionary](docs/data_dictionary.md) defines the CSV contract and units.
 
-The model is a static sensitivity exercise. It assumes constant debt, immediate repricing and fixed costs within each scenario. It omits seasonality, maturities, taxes and balance-sheet changes. PostgreSQL persistence and BI reports follow in later milestones.
+The model is a static sensitivity exercise. It assumes constant debt, immediate repricing and fixed costs within each scenario. It omits seasonality, maturities, taxes and balance-sheet changes.

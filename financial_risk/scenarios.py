@@ -13,7 +13,8 @@ MONTHS_PER_YEAR = 12
 
 
 def round_money(amount: Decimal) -> Decimal:
-    return amount.quantize(CENT, rounding=ROUND_HALF_UP)
+    rounded = amount.quantize(CENT, rounding=ROUND_HALF_UP)
+    return rounded.copy_abs() if rounded.is_zero() else rounded
 
 
 @dataclass(frozen=True)
