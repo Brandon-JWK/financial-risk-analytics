@@ -103,15 +103,32 @@ def start() -> None:
     print(f"Project PostgreSQL is ready at {HOST}:{PORT}/{DATABASE}.")
 
 
+def pgadmin_config() -> Path:
+    directory = state_dir()
+    passfile = directory / "pgadmin-writer.pgpass"
+    password = _settings()["writer"]
+    passfile.write_text(f"{HOST}:{PORT}:{DATABASE}:{WRITER}:{password}\n", encoding="ascii")
+    registration = directory / "pgadmin-server.json"
+    config = {
+        "Name": "Financial Risk (local)", "Group": "Portfolio", "Host": HOST, "Port": PORT,
+        "MaintenanceDB": DATABASE, "Username": WRITER, "SSLMode": "prefer",
+        "ConnectionParameters": {"sslmode": "prefer", "passfile": str(passfile)},
+    }
+    registration.write_text(json.dumps({"Servers": {"1": config}}, indent=2) + "\n", encoding="utf-8")
+    return registration
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("start", "status", "stop"))
+    parser.add_argument("action", choices=("start", "status", "stop", "pgadmin-config"))
     args = parser.parse_args()
     try:
         if args.action == "start":
             start()
         elif args.action == "status":
             parser.exit(_pg_ctl("status", check=False).returncode)
+        elif args.action == "pgadmin-config":
+            print(f"Import this registration in pgAdmin: {pgadmin_config()}")
         else:
             _pg_ctl("stop", "-m", "fast", "-w")
     except psycopg.Error:

@@ -90,6 +90,7 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     load = commands.add_parser("load", help="validate a financials CSV and load one run")
     load.add_argument("--input", type=Path, required=True)
+    load.add_argument("--print-id", action="store_true", help="print only the reconciled run ID for scripts")
     export = commands.add_parser("export", help="export a stored run to a new directory")
     export.add_argument("--run", default="latest")
     export.add_argument("--output-dir", type=Path, required=True)
@@ -99,8 +100,11 @@ def main() -> None:
             records = load_financials(args.input)
             with connect() as connection:
                 run_id, inserted = load_run(connection, records)
-            status = "Loaded" if inserted else "Already present"
-            print(f"{status} {run_id} ({len(records) * len(SCENARIOS)} rows reconciled with Python).")
+            if args.print_id:
+                print(run_id)
+            else:
+                status = "Loaded" if inserted else "Already present"
+                print(f"{status} {run_id} ({len(records) * len(SCENARIOS)} rows reconciled with Python).")
         else:
             with connect() as connection:
                 count = export_run(connection, args.run, args.output_dir)
