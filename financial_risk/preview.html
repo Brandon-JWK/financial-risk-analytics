@@ -5,53 +5,81 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Financial Scenario Analytics</title>
   <style>
-    :root { color-scheme: light; font: 16px/1.55 "Segoe UI", system-ui, sans-serif; color: #182b40; background: #eff4f8; }
+    :root { color-scheme: light; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; color: #172c3a; background: #edf3f6; }
     * { box-sizing: border-box; }
     body { margin: 0; }
-    main { max-width: 1216px; margin: auto; padding: 0 28px 56px; }
-    header { background: #14283f; color: #fff; margin: 0 -28px; padding: 36px 32px 42px; border-radius: 0 0 24px 24px; }
-    h1 { font-size: clamp(2rem, 5vw, 3.3rem); margin: 0 0 4px; line-height: 1.12; letter-spacing: -.045em; }
-    h2 { font-size: 1.19rem; margin: 0 0 8px; }
+    main { max-width: 1280px; margin: auto; padding: 0 32px 44px; }
+    .hero { background: #123040; color: #fff; }
+    .hero-inner { max-width: 1280px; margin: auto; padding: 28px 32px 31px; display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+    h1 { font-size: clamp(1.9rem, 4.2vw, 3rem); margin: 0 0 6px; line-height: 1.1; letter-spacing: -.04em; }
+    h2 { font-size: 1.13rem; margin: 0 0 4px; }
     p { margin: 0; }
-    header p { color: #c3d9e8; }
+    .hero p { color: #c9e0e5; }
+    .data-label { color: #e5f7f5; border: 1px solid #689493; border-radius: 100px; white-space: nowrap; padding: 5px 11px; font-size: .83rem; }
     .filters, .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    .filters { padding: 21px 0; }
-    label { display: grid; gap: 4px; font-weight: 650; }
-    select { width: 100%; padding: 10px 11px; font: inherit; color: inherit; border: 1px solid #98aab9; border-radius: 9px; background: white; }
-    .card, .panel { background: #fff; border: 1px solid #d8e2eb; border-radius: 14px; padding: 20px; }
-    .card strong { display: block; font-size: clamp(1.3rem, 3.1vw, 2.15rem); margin-top: 4px; letter-spacing: -.045em; overflow-wrap: anywhere; }
-    .card p, .secondary { color: #486075; font-size: .94rem; }
-    .loss { color: #a12b46; }
-    .gain { color: #07675a; }
-    .panels { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; margin: 14px 0; }
-    canvas { display: block; width: 100%; height: 261px; }
-    .legend { display: flex; flex-wrap: wrap; column-gap: 16px; margin-bottom: 8px; font-size: .88rem; }
-    .legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; margin: 0 6px 3px 0; background: var(--series); }
+    .filters { padding: 17px 0 19px; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; }
+    label { display: grid; gap: 4px; font-size: .88rem; font-weight: 650; }
+    select, button.reset { min-height: 40px; padding: 7px 10px; font: inherit; color: inherit; border: 1px solid #99acb8; border-radius: 7px; background: white; }
+    select { width: 100%; }
+    button { cursor: pointer; }
+    button.reset { padding-inline: 13px; color: #234653; font-weight: 650; }
+    .card, .panel { background: #fff; border: 1px solid #d3e0e6; border-radius: 12px; padding: 17px 19px; min-width: 0; }
+    .card { border-top: 3px solid #8094a5; }
+    .card:nth-child(2) { border-top-color: #007b6d; }
+    .card:nth-child(3) { border-top-color: #b06373; }
+    .card strong { display: block; font-size: clamp(1.3rem, 2.8vw, 2.2rem); margin-top: 3px; letter-spacing: -.045em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .card p, .secondary { color: #4b6070; font-size: .9rem; }
+    .loss { color: #a33145; }
+    .gain { color: #006a5e; }
+    .panels { display: grid; grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr); gap: 14px; margin: 15px 0; }
+    canvas { display: block; width: 100%; height: 248px; }
+    .legend { display: flex; flex-wrap: wrap; column-gap: 15px; margin: 9px 0 5px; font-size: .84rem; }
+    .legend span::before { content: ""; display: inline-block; width: 18px; margin: 0 6px 3px 0; border-top: 3px solid var(--series); }
+    .legend span:first-child::before { border-top-style: dashed; }
     .scroll { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: .91rem; }
-    th, td { text-align: right; border-bottom: 1px solid #dce5ee; padding: 9px 6px; }
+    th, td { text-align: right; border-bottom: 1px solid #dbe5ea; padding: 9px 7px; }
     th:first-child, td:first-child { text-align: left; }
-    th { color: #486075; }
+    th { color: #4b6070; }
     td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .comparison { margin-top: 9px; }
+    .comparison tr[data-selected] { background: #e4f3ef; }
+    .comparison button { border: 0; background: transparent; color: #154a48; font: inherit; font-weight: 650; padding: 3px 0; text-align: left; }
+    .comparison button:hover { text-decoration: underline; }
+    .monthly-values { margin-top: 8px; font-size: .87rem; }
+    .monthly-values tbody td:first-child { text-align: left; }
+    .notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     summary { cursor: pointer; font-weight: 650; }
     details p { margin-top: 8px; }
-    #cpiPanel { margin-top: 14px; }
     a { color: #075c80; }
     :focus-visible { outline: 3px solid #178779; outline-offset: 2px; }
-    @media (max-width: 780px) { .panels { grid-template-columns: 1fr; } main { padding-left: 16px; padding-right: 16px; } header { margin: 0 -16px; } }
-    @media (max-width: 560px) { .filters, .metrics { grid-template-columns: 1fr; } .card { padding: 14px; } }
+    @media (max-width: 900px) { .panels { grid-template-columns: 1fr; } }
+    @media (max-width: 660px) {
+      .hero-inner, main { padding-inline: 15px; }
+      .hero-inner { flex-wrap: wrap; column-gap: 8px; row-gap: 10px; }
+      .filters { grid-template-columns: 1fr 1fr; gap: 9px; }
+      .metrics, .notes { grid-template-columns: 1fr; gap: 8px; }
+      .card, .panel { padding: 13px; }
+      canvas { height: 222px; }
+    }
   </style>
 </head>
 <body>
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <h1>Financial Scenario Analytics</h1>
+      <p>Compare how revenue and borrowing-rate shocks affect pre-tax profit.</p>
+    </div>
+    <span class="data-label">Synthetic company data · SGD</span>
+  </div>
+</header>
 <main>
-  <header>
-    <h1>Financial Scenario Analytics</h1>
-    <p>Explore how revenue and rate shocks change pre-tax profit for fictional companies.</p>
-  </header>
   <section class="filters" aria-label="Result filters">
     <label>Company<select id="company"><option value="">All companies</option></select></label>
     <label>Month<select id="month"><option value="">All months</option></select></label>
     <label>Scenario<select id="scenario"></select></label>
+    <button type="button" class="reset" id="reset">Reset filters</button>
   </section>
   <section class="metrics" aria-label="Selected scenario totals" aria-live="polite">
     <article class="card"><p>Baseline pre-tax profit</p><strong id="baseline">—</strong></article>
@@ -60,14 +88,22 @@
   </section>
   <div class="panels">
     <section class="panel">
-      <h2>Pre-tax profit by month</h2>
-      <p class="legend"><span style="--series:#597088">Baseline</span><span id="lineLabel" style="--series:#087b6a">Selected scenario</span></p>
+      <h2>Monthly pre-tax profit</h2>
+      <p id="trendScope" class="secondary"></p>
+      <p class="legend"><span style="--series:#536c86">Baseline</span><span id="lineLabel" style="--series:#006a5e">Selected scenario</span></p>
       <canvas id="trend" role="img" aria-label="Comparison of baseline and selected monthly pre-tax profit"></canvas>
+      <details class="monthly-values">
+        <summary>View exact monthly values</summary>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">Month</th><th scope="col">Baseline</th><th scope="col">Scenario</th><th scope="col">Change</th></tr></thead>
+          <tbody id="monthlyTable"></tbody>
+        </table></div>
+      </details>
     </section>
     <section class="panel">
       <h2>Scenario comparison</h2>
       <p id="coverage" class="secondary"></p>
-      <div class="scroll">
+      <div class="scroll comparison">
         <table>
           <thead><tr><th scope="col">Scenario</th><th scope="col">Pre-tax profit</th><th scope="col">Change</th></tr></thead>
           <tbody id="scenarioTable"></tbody>
@@ -75,16 +111,18 @@
       </div>
     </section>
   </div>
+  <div class="notes">
   <details class="panel">
     <summary>Scenario assumptions</summary>
     <p>Operating costs and debt stay fixed. The full debt balance reprices immediately when a rate shock applies. The model divides annual simple interest by 12 and rounds revenue and interest to cents before computing profit. The scenarios are hypothetical and all company records are synthetic.</p>
   </details>
   <details class="panel" id="cpiPanel" hidden>
     <summary>Singapore CPI context</summary>
-    <p class="secondary">Observed All Items CPI, 2024 = 100. This separate series does not supply the shock values.</p>
+    <p class="secondary">Observed All Items CPI, 2024 = 100. Shocks use the assumptions above.</p>
     <p id="cpiSummary"></p>
     <p><a href="https://data.gov.sg/datasets/d_bdaff844e3ef89d39fceb962ff8f0791/view">Singapore Department of Statistics via data.gov.sg</a></p>
   </details>
+  </div>
 </main>
 <script type="application/json" id="snapshot">REPORT_DATA_PLACEHOLDER</script>
 <script>
@@ -98,6 +136,11 @@
     baseline: "Baseline", revenue_decline: "Revenue decline",
     rate_increase: "Rate increase", combined: "Combined shock",
   };
+  const scenarioColors = { baseline: "#536c86", revenue_decline: "#a85c10", rate_increase: "#275dad", combined: "#006a5e" };
+  const monthFormat = new Intl.DateTimeFormat("en-SG", { month: "short", year: "numeric", timeZone: "UTC" });
+  const shortMonthFormat = new Intl.DateTimeFormat("en-SG", { month: "short", timeZone: "UTC" });
+  const monthLabel = (month, short = false) => (short ? shortMonthFormat : monthFormat).format(new Date(month + "-01T00:00:00Z"));
+  const companyLabel = (id) => id.startsWith("FICTIONAL_") ? "Fictional " + id.slice(10).replaceAll("_", " ") : id;
   const months = [...new Set(rows.map((row) => row.month))].sort();
   const companyIds = [...new Set(rows.map((row) => row.company))].sort();
   const cash = (cents) => {
@@ -106,12 +149,13 @@
       "." + (absolute % 100n).toString().padStart(2, "0");
   };
   const sum = (items, field) => items.reduce((total, row) => total + row[field], 0n);
-  for (const id of companyIds) el("company").add(new Option(id, id));
-  for (const month of months) el("month").add(new Option(month, month));
+  const amount = (items, field) => items.length ? cash(sum(items, field)) : "—";
+  for (const id of companyIds) el("company").add(new Option(companyLabel(id), id));
+  for (const month of months) el("month").add(new Option(monthLabel(month), month));
   for (const [id, label] of Object.entries(names)) el("scenario").add(new Option(label, id));
   el("scenario").value = "combined";
 
-  function drawTrend(points) {
+  function drawTrend(points, scenario) {
     const canvas = el("trend");
     const width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width || !height) return;
@@ -120,49 +164,64 @@
     canvas.height = height * scale;
     const ctx = canvas.getContext("2d");
     ctx.scale(scale, scale);
-    const padding = { left: 72, right: 14, top: 18, bottom: 31 };
-    const values = points.flatMap((p) => [p.baseline, p.profit]);
-    const floor = Math.min(0, ...values), ceiling = Math.max(1, ...values);
+    ctx.font = "12px Segoe UI";
+    ctx.fillStyle = "#4b6070";
+    if (!points.length) {
+      ctx.fillText("No observations for these filters", 10, height / 2);
+      return;
+    }
+    const padding = { left: 61, right: 14, top: 18, bottom: 30 };
+    const values = points.flatMap((p) => [Number(p.baseline) / 100, Number(p.profit) / 100]);
+    const minimum = Math.min(0, ...values), maximum = Math.max(0, ...values);
+    const targetStep = (maximum - minimum || 1) / 4;
+    const magnitude = 10 ** Math.floor(Math.log10(targetStep));
+    const step = magnitude * [1, 2, 2.5, 5, 10].find((multiple) => multiple * magnitude >= targetStep);
+    const firstTick = Math.floor(minimum / step), lastTick = Math.ceil((maximum || (minimum === 0 ? 1 : 0)) / step);
+    const floor = firstTick * step, ceiling = lastTick * step;
     const y = (value) => height - padding.bottom -
       (height - padding.top - padding.bottom) * (value - floor) / (ceiling - floor);
     const x = (index) => points.length === 1 ? (width + padding.left) / 2 :
       padding.left + index * (width - padding.left - padding.right) / Math.max(1, points.length - 1);
-    ctx.font = "12px Segoe UI";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#486075";
     const compact = new Intl.NumberFormat("en-SG", { notation: "compact", maximumFractionDigits: 1 });
-    for (let tick = 0; tick <= 4; tick++) {
-      const value = floor + tick * (ceiling - floor) / 4;
+    for (let tick = firstTick; tick <= lastTick; tick++) {
+      const value = tick * step;
       const at = y(value);
-      ctx.strokeStyle = "#d8e2eb";
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = value === 0 ? "#8298a5" : "#dbe5ea";
+      ctx.lineWidth = value === 0 ? 1.3 : 1;
       ctx.beginPath();
       ctx.moveTo(padding.left, at);
       ctx.lineTo(width - padding.right, at);
       ctx.stroke();
-      ctx.fillText("S$" + compact.format(value), 4, at);
+      ctx.fillText((value < 0 ? "−" : "") + "S$" + compact.format(Math.abs(value)), 2, at);
     }
-    const interval = Math.max(1, Math.ceil((points.length * 56) / Math.max(1, width - padding.left)));
+    const shortMonths = width < 460 && points[0].month.slice(0, 4) === points.at(-1).month.slice(0, 4);
+    const labelWidth = shortMonths ? 32 : 72;
+    const interval = Math.max(1, Math.ceil((points.length * labelWidth) / Math.max(1, width - padding.left - padding.right)));
     const last = points.length - 1;
     points.forEach((point, index) => {
       if (index === last || (index % interval === 0 && last - index >= interval)) {
         ctx.textAlign = index === last ? "right" : index === 0 ? "left" : "center";
-        ctx.fillText(point.month, x(index), height - 14);
+        ctx.fillText(monthLabel(point.month, shortMonths), x(index), height - 14);
       }
     });
-    for (const [field, color] of [["baseline", "#597088"], ["profit", "#087b6a"]]) {
+    for (const [field, color] of [["baseline", "#536c86"], ["profit", scenarioColors[scenario]]]) {
+      if (scenario === "baseline" && field === "profit") continue;
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash(field === "baseline" ? [5, 4] : []);
       ctx.beginPath();
       points.forEach((point, index) => {
-        if (index) ctx.lineTo(x(index), y(point[field]));
-        else ctx.moveTo(x(index), y(point[field]));
+        const at = y(Number(point[field]) / 100);
+        if (index) ctx.lineTo(x(index), at);
+        else ctx.moveTo(x(index), at);
       });
       ctx.stroke();
+      ctx.setLineDash([]);
       points.forEach((point, index) => {
         ctx.beginPath();
-        ctx.arc(x(index), y(point[field]), 3, 0, 2 * Math.PI);
+        ctx.arc(x(index), y(Number(point[field]) / 100), 3, 0, 2 * Math.PI);
         ctx.fill();
       });
     }
@@ -172,28 +231,52 @@
     const company = el("company").value, month = el("month").value, scenario = el("scenario").value;
     const filtered = rows.filter((row) => (!company || row.company === company) && (!month || row.month === month));
     const selected = filtered.filter((row) => row.scenario === scenario);
-    el("baseline").textContent = cash(sum(selected, "baseline"));
-    el("profit").textContent = cash(sum(selected, "profit"));
+    el("baseline").textContent = amount(selected, "baseline");
+    el("profit").textContent = amount(selected, "profit");
     const delta = sum(selected, "delta");
-    el("delta").textContent = cash(delta);
-    el("delta").className = delta < 0n ? "loss" : "gain";
+    el("delta").textContent = amount(selected, "delta");
+    el("delta").className = selected.length ? (delta < 0n ? "loss" : "gain") : "";
     el("coverage").textContent = selected.length +
       (selected.length === 1 ? " company-month" : " company-months") + " in the selected period";
     el("lineLabel").textContent = names[scenario];
+    el("lineLabel").hidden = scenario === "baseline";
+    el("lineLabel").style.setProperty("--series", scenarioColors[scenario]);
+    el("trendScope").textContent = (company ? companyLabel(company) : "All companies") + " · " +
+      (month ? monthLabel(month) : "All months");
     const table = el("scenarioTable");
     table.replaceChildren();
     for (const [id, label] of Object.entries(names)) {
       const choices = filtered.filter((row) => row.scenario === id);
       const impact = sum(choices, "delta");
-      const cells = [label, cash(sum(choices, "profit")), cash(impact)];
       const row = table.insertRow();
-      cells.forEach((value) => { row.insertCell().textContent = value; });
+      if (scenario === id) row.dataset.selected = "";
+      const pick = document.createElement("button");
+      pick.type = "button";
+      pick.textContent = label;
+      pick.setAttribute("aria-pressed", String(scenario === id));
+      pick.addEventListener("click", () => {
+        el("scenario").value = id;
+        el("scenario").focus();
+        render();
+      });
+      row.insertCell().append(pick);
+      row.insertCell().textContent = amount(choices, "profit");
+      row.insertCell().textContent = amount(choices, "delta");
       if (impact < 0n) row.cells[2].className = "loss";
     }
-    drawTrend(months.filter((item) => selected.some((row) => row.month === item)).map((item) => {
+    const points = months.filter((item) => selected.some((row) => row.month === item)).map((item) => {
       const period = selected.filter((row) => row.month === item);
-      return { month: item, baseline: Number(sum(period, "baseline")) / 100, profit: Number(sum(period, "profit")) / 100 };
-    }));
+      return { month: item, baseline: sum(period, "baseline"), profit: sum(period, "profit") };
+    });
+    drawTrend(points, scenario);
+    const monthlyTable = el("monthlyTable");
+    monthlyTable.replaceChildren();
+    for (const point of points) {
+      const row = monthlyTable.insertRow();
+      for (const value of [monthLabel(point.month), cash(point.baseline), cash(point.profit), cash(point.profit - point.baseline)]) {
+        row.insertCell().textContent = value;
+      }
+    }
   }
   if (snapshot.cpi.length) {
     const first = snapshot.cpi[0], last = snapshot.cpi.at(-1);
@@ -202,7 +285,14 @@
       " · " + last.month.slice(0, 7) + " index " + last.cpi_index_2024_base;
   }
   for (const name of ["company", "month", "scenario"]) el(name).addEventListener("change", render);
-  window.addEventListener("resize", render);
+  el("reset").addEventListener("click", () => {
+    el("company").value = "";
+    el("month").value = "";
+    el("scenario").value = "combined";
+    render();
+  });
+  const resize = new ResizeObserver(render);
+  resize.observe(el("trend"));
   render();
 </script>
 </body>

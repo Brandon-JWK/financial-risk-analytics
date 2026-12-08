@@ -5,12 +5,12 @@ from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from .csv_io import RESULT_COLUMNS
+from .presentation import BORDER, CANVAS, DATA_NOTE, HEADER, INK, MUTED, SCENARIO_STYLE, SUBTITLE, TITLE
 
 
 SOURCE = "textscan.finrisk"
 CAPTION = "Synthetic scenario results"
 FILENAME = "scenario_results.csv"
-TITLE = "Financial Risk | Scenario overview"
 DIMENSIONS = {"company_id": "Company", "month": "Month", "scenario_id": "Scenario"}
 LABELS = {
     "scenario_pre_tax_profit_sgd": "Pre-tax profit (SGD)",
@@ -19,8 +19,8 @@ LABELS = {
 }
 CHARTS = (
     ("Monthly pre-tax profit", "month", "scenario_pre_tax_profit_sgd", "Line"),
-    ("Impact by scenario", "scenario_id", "profit_delta_sgd", "Bar"),
-    ("Impact by company and scenario", "company_id", "profit_delta_sgd", "Bar"),
+    ("Profit change by scenario", "scenario_id", "profit_delta_sgd", "Bar"),
+    ("Profit change by company", "company_id", "profit_delta_sgd", "Bar"),
 )
 
 
@@ -54,6 +54,14 @@ def _column(field: str) -> dict[str, str]:
     return attributes
 
 
+def _field_definition(parent: ET.Element, field: str) -> None:
+    column = ET.SubElement(parent, "column", _column(field))
+    if field == "scenario_id":
+        aliases = ET.SubElement(column, "aliases")
+        for scenario, (label, _) in SCENARIO_STYLE.items():
+            ET.SubElement(aliases, "alias", {"key": f'"{scenario}"', "value": label})
+
+
 def _source(root: ET.Element) -> None:
     datasources = ET.SubElement(root, "datasources")
     datasource = ET.SubElement(datasources, "datasource", {
@@ -71,14 +79,14 @@ def _source(root: ET.Element) -> None:
     })
     for index, field in enumerate(RESULT_COLUMNS):
         ET.SubElement(columns, "column", {"datatype": _type(field), "name": field, "ordinal": str(index)})
-        ET.SubElement(datasource, "column", _column(field))
+        _field_definition(datasource, field)
 
 
 def _title(node: ET.Element, title: str, size: str = "15") -> None:
     layout = ET.SubElement(node, "layout-options")
     header = ET.SubElement(layout, "title")
     text = ET.SubElement(header, "formatted-text")
-    ET.SubElement(text, "run", {"bold": "true", "fontsize": size, "fontcolor": "#13253b"}).text = title
+    ET.SubElement(text, "run", {"bold": "true", "fontsize": size, "fontcolor": INK}).text = title
 
 
 def _worksheet(
@@ -92,7 +100,7 @@ def _worksheet(
     ET.SubElement(sources, "datasource", {"caption": CAPTION, "name": SOURCE})
     dependencies = ET.SubElement(view, "datasource-dependencies", {"datasource": SOURCE})
     for field in (*DIMENSIONS, measure):
-        ET.SubElement(dependencies, "column", _column(field))
+        _field_definition(dependencies, field)
         ET.SubElement(dependencies, "column-instance", {
             "column": f"[{field}]", "derivation": "None" if field in DIMENSIONS else "Sum",
             "name": _field(field), "pivot": "key", "type": _column(field)["type"],
@@ -108,7 +116,12 @@ def _worksheet(
     for field in slices:
         ET.SubElement(slice_node, "column").text = field
     ET.SubElement(view, "aggregation", {"value": "true"})
-    ET.SubElement(table, "style")
+    style = ET.SubElement(table, "style")
+    palette = ET.SubElement(ET.SubElement(style, "style-rule", {"element": "mark"}), "encoding", {
+        "attr": "color", "field": _field("scenario_id"), "type": "palette",
+    })
+    for scenario, (_, color) in SCENARIO_STYLE.items():
+        ET.SubElement(ET.SubElement(palette, "map", {"to": color}), "bucket").text = f'"{scenario}"'
     pane = ET.SubElement(ET.SubElement(table, "panes"), "pane")
     ET.SubElement(ET.SubElement(pane, "view"), "breakdown", {"value": "auto"})
     ET.SubElement(pane, "mark", {"class": mark})
@@ -125,27 +138,50 @@ def _zone(parent: ET.Element, zone_id: int, x: int, y: int, w: int, h: int, **op
     return ET.SubElement(parent, "zone", {**attrs, **options})
 
 
+def _zone_style(zone: ET.Element, background: str, margin: int = 0, border: str | None = None) -> None:
+    style = ET.SubElement(zone, "zone-style")
+    attributes = {"background-color": background, "margin": str(margin)}
+    if border:
+        attributes.update({"border-color": border, "border-style": "solid", "border-width": "1"})
+    for name, value in attributes.items():
+        ET.SubElement(style, "format", {"attr": name, "value": value})
+
+
+def _text_zone(zone: ET.Element, lines: tuple[tuple[str, str, str, bool], ...]) -> None:
+    text = ET.SubElement(zone, "formatted-text")
+    for label, size, color, bold in lines:
+        ET.SubElement(text, "run", {"fontsize": size, "fontcolor": color, "bold": str(bold).lower()}).text = label
+
+
 def _dashboard(root: ET.Element) -> None:
     dashboard = ET.SubElement(ET.SubElement(root, "dashboards"), "dashboard", {"name": TITLE})
-    _title(dashboard, TITLE, "22")
     ET.SubElement(dashboard, "size", {
-        "maxwidth": "1240", "minwidth": "1240", "maxheight": "790", "minheight": "790",
+        "maxwidth": "1280", "minwidth": "1280", "maxheight": "850", "minheight": "850",
         "sizing-mode": "fixed",
     })
     top = _zone(ET.SubElement(dashboard, "zones"), 1, 0, 0, 100000, 100000, **{"type-v2": "layout-basic"})
-    _zone(top, 2, 2300, 1600, 94000, 5500, **{"type-v2": "title", "is-floating": "true"})
-    note = _zone(top, 3, 2300, 7300, 94000, 4500, **{"type-v2": "text", "is-floating": "true"})
-    ET.SubElement(ET.SubElement(note, "formatted-text"), "run", {
-        "fontsize": "12", "fontcolor": "#415770",
-    }).text = "Fictional companies, SGD. Shocks hold operating costs and debt fixed. Use the filters to compare results."
+    _zone_style(top, CANVAS)
+    header = _zone(top, 2, 0, 0, 100000, 12200, **{"type-v2": "text", "is-floating": "true"})
+    _text_zone(header, ((TITLE + "\n", "23", "#FFFFFF", True), (SUBTITLE, "11", "#C9E0E5", False)))
+    _zone_style(header, HEADER, margin=17)
+    note = _zone(top, 3, 2200, 12900, 95500, 2900, **{"type-v2": "text", "is-floating": "true"})
+    _text_zone(note, ((DATA_NOTE, "11", MUTED, True),))
     for position, field in enumerate(DIMENSIONS):
-        _zone(top, 4 + position, 2300 + 30600 * position, 12500, 29100, 8200, **{
+        card = _zone(top, 4 + position, 2200 + 32200 * position, 16200, 31100, 6300, **{
             "type-v2": "filter", "name": CHARTS[0][0], "param": _ref(field), "mode": "dropdown",
             "is-floating": "true",
         })
-    layouts = ((2300, 22000, 95300, 37000), (2300, 60300, 45000, 36900), (48600, 60300, 49000, 36900))
+        _zone_style(card, "#FFFFFF", margin=5, border=BORDER)
+    layouts = ((2200, 27000, 95500, 34300), (2200, 62700, 46200, 34100), (49700, 62700, 48000, 34100))
     for zone_id, ((name, *_), location) in enumerate(zip(CHARTS, layouts), start=7):
-        _zone(top, zone_id, *location, name=name, **{"is-floating": "true"})
+        chart = _zone(top, zone_id, *location, name=name, **{"is-floating": "true"})
+        _zone_style(chart, "#FFFFFF", margin=7, border=BORDER)
+    legend = _zone(top, 10, 2200, 23100, 95500, 3500, **{
+        "type-v2": "color", "name": CHARTS[0][0], "param": _ref("scenario_id"),
+        "pane-specification-id": "0", "legend-orientation": "horizontal", "show-title": "false",
+        "is-floating": "true",
+    })
+    _zone_style(legend, "#FFFFFF", margin=4)
     windows = ET.SubElement(root, "windows", {"source-height": "72"})
     window = ET.SubElement(windows, "window", {"class": "dashboard", "name": TITLE, "maximized": "true"})
     viewpoints = ET.SubElement(window, "viewpoints")

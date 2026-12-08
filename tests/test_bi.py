@@ -27,6 +27,11 @@ def test_both_reports_use_the_verified_export(tmp_path):
         workbook = ET.fromstring(package.read("Financial Risk.twb"))
     assert len(workbook.findall("./worksheets/worksheet")) == 3
     assert len(workbook.findall(".//zone[@type-v2='filter']")) == 3
+    assert workbook.find(".//zone[@type-v2='color']") is not None
+    aliases = workbook.findall("./datasources/datasource/column/aliases/alias")
+    assert {alias.attrib["value"] for alias in aliases} == {
+        "Baseline", "Revenue decline", "Rate increase", "Combined shock",
+    }
 
     powerbi = reports / "PowerBI"
     table = (powerbi / "Risk.SemanticModel/definition/tables/Results.tmdl").read_text(encoding="utf-8")
@@ -39,8 +44,9 @@ def test_both_reports_use_the_verified_export(tmp_path):
     assert model_rows == [[row[source] for source, _, _ in COLUMNS.values()] for row in source_rows]
     visuals = [json.loads(path.read_text(encoding="utf-8")) for path in powerbi.rglob("visual.json")]
     assert sorted(item["visual"]["visualType"] for item in visuals) == [
-        "clusteredBarChart", "lineChart", "slicer", "slicer", "slicer", "tableEx",
+        "clusteredBarChart", "lineChart", "slicer", "slicer", "slicer", "tableEx", "textbox",
     ]
+    assert "REMOVEFILTERS(Results[Scenario label], Results[Scenario order])" in table
 
 
 def test_bi_build_rejects_a_changed_export(tmp_path):

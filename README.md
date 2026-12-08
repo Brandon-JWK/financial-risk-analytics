@@ -24,6 +24,15 @@ The script creates a timestamped folder under `data/` and prints the path to `pr
 | `preview/scenario_totals.csv` | Compare with the dashboard table or with [the PostgreSQL reconciliation query](sql/reconcile.sql). |
 | `sensitivity.csv` | Review 30 shock combinations, including the number of company-months with a loss. |
 
+## Dashboard downloads and design
+
+The [GitHub releases page](https://github.com/Brandon-JWK/financial-risk-analytics/releases) holds the ready-to-open generated dashboards. Open the standalone `index.html` locally, or extract the full bundle to open the Tableau workbook and Power BI project.
+
+- Edit [`preview.html`](financial_risk/preview.html) for the browser layout, responsive styles, chart, and filters. The scenario table can select a scenario, and the trend expands to show exact monthly values.
+- Edit [`tableau.py`](financial_risk/tableau.py) for Tableau worksheet layouts, dashboard zones, the legend, and the filter cards.
+- Edit [`powerbi.py`](financial_risk/powerbi.py) for the Power BI page, native visuals, and displayed fields. [`presentation.py`](financial_risk/presentation.py) holds the shared native report headings and scenario labels.
+- Review the [browser screenshot](docs/evidence/demo.png) and [Power BI screenshot](docs/evidence/power-bi.png) for the default view.
+
 ## Run locally
 
 Use Python 3.12 and run these commands from this repository in PowerShell. Create the virtual environment and install the development dependencies once. The calculator itself uses the Python standard library.

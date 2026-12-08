@@ -6,6 +6,8 @@ import io
 import json
 from pathlib import Path
 
+from .presentation import BORDER, CANVAS, DATA_NOTE, HEADER, INK, SCENARIO_STYLE, SUBTITLE, TEAL, TITLE
+
 
 SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/"
 REPORT_SCHEMA = "item/report/definition/"
@@ -13,6 +15,10 @@ REPORT = "Risk.Report"
 MODEL = "Risk.SemanticModel"
 TABLE = "Results"
 PAGE = "1ecb8895cae2461ba7f5"
+SCENARIO_LABEL = "Scenario label"
+SCENARIO_ORDER = "Scenario order"
+MONTH_LABEL = "Month label"
+COMPANY_LABEL = "Company label"
 COLUMNS = {
     "Company": ("company_id", "string", "STRING"),
     "Month": ("month", "string", "STRING"),
@@ -23,7 +29,8 @@ COLUMNS = {
 }
 MEASURES = {
     "Baseline profit (SGD)":
-        "CALCULATE(SUM(Results[ScenarioProfit]), Results[Scenario] = \"baseline\")",
+        f'CALCULATE(SUM(Results[ScenarioProfit]), REMOVEFILTERS(Results[{SCENARIO_LABEL}], '
+        f'Results[{SCENARIO_ORDER}]), Results[Scenario] = "baseline")',
     "Scenario profit (SGD)":
         "IF(HASONEVALUE(Results[Scenario]), SUM(Results[ScenarioProfit]))",
     "Profit change (SGD)":
@@ -60,8 +67,20 @@ def _model(path: Path, data: bytes) -> None:
     for name, (_, dtype, _) in COLUMNS.items():
         lines += ["", f"\tcolumn {name}", f"\t\tdataType: {dtype}", "\t\tsummarizeBy: none",
                   "\t\tisNameInferred", f"\t\tsourceColumn: [{name}]"]
+    labels = ", ".join(f'"{scenario}", "{label}"' for scenario, (label, _) in SCENARIO_STYLE.items())
+    order = ", ".join(f'"{scenario}", {index}' for index, scenario in enumerate(SCENARIO_STYLE))
+    lines += [
+        "", f"\tcolumn '{SCENARIO_ORDER}' = SWITCH(Results[Scenario], {order}, 99)",
+        "\t\tdataType: int64", "\t\tisHidden", "\t\tsummarizeBy: none",
+        "", f"\tcolumn '{SCENARIO_LABEL}' = SWITCH(Results[Scenario], {labels}, Results[Scenario])",
+        "\t\tdataType: string", f"\t\tsortByColumn: '{SCENARIO_ORDER}'", "\t\tsummarizeBy: none",
+        "", f"\tcolumn '{MONTH_LABEL}' = LEFT(Results[Month], 7)",
+        "\t\tdataType: string", "\t\tsummarizeBy: none",
+        "", f"\tcolumn '{COMPANY_LABEL}' = SUBSTITUTE(Results[Company], \"FICTIONAL_\", \"Fictional \")",
+        "\t\tdataType: string", "\t\tsummarizeBy: none",
+    ]
     for name, expression in MEASURES.items():
-        lines += ["", f"\tmeasure '{name}' = {expression}", "\t\tformatString: #,##0.00;(#,##0.00);0.00"]
+        lines += ["", f"\tmeasure '{name}' = {expression}", "\t\tformatString: #,##0.00;-#,##0.00;0.00"]
     lines += [
         "", "\tpartition Results = calculated", "\t\tmode: import", "\t\tsource =",
         f"\t\t\tDATATABLE({types},",
@@ -81,7 +100,7 @@ def _binding(name: str) -> dict:
             "Expression": {"SourceRef": {"Entity": TABLE}}, "Property": name,
         }},
         "queryRef": f"{TABLE}.{name}",
-        "nativeQueryRef": name,
+        "nativeQueryRef": name.removesuffix(" label"),
     }
 
 
@@ -89,12 +108,50 @@ def _literal(value: str) -> dict:
     return {"expr": {"Literal": {"Value": value}}}
 
 
+def _fill(color: str) -> dict:
+    return {"solid": {"color": _literal(f"'{color}'")}}
+
+
+def _write_visual(page: Path, index: int, geometry: tuple[int, int, int, int], visual: dict) -> None:
+    name = f"{index:020x}"
+    x, y, width, height = geometry
+    _json(
+        page / "visuals" / name / "visual.json", REPORT_SCHEMA + "visualContainer/2.7.0",
+        name=name, position={"x": x, "y": y, "z": index * 1000, "width": width, "height": height,
+                             "tabOrder": index * 1000}, visual=visual,
+    )
+
+
+def _heading(page: Path) -> None:
+    paragraphs = [
+        {"textRuns": [{"value": value, "textStyle": {
+            "fontFamily": "Segoe UI", "fontSize": size, "color": color, "fontWeight": weight,
+        }}]}
+        for value, size, color, weight in (
+            (TITLE, "23pt", "#FFFFFF", "bold"),
+            (SUBTITLE + "  ·  " + DATA_NOTE, "11pt", "#D6E9ED", "normal"),
+        )
+    ]
+    _write_visual(page, 7, (0, 0, 1280, 94), {
+        "visualType": "textbox",
+        "objects": {"general": [{"properties": {"paragraphs": paragraphs}}]},
+        "visualContainerObjects": {
+            "background": [{"properties": {"show": _literal("true"), "color": _fill(HEADER),
+                                           "transparency": _literal("0D")}}],
+            "padding": [{"properties": {
+                side: _literal("26D" if side in ("left", "right") else "10D")
+                for side in ("top", "bottom", "left", "right")
+            }}],
+        },
+    })
+
+
 def _visual(
     page: Path, index: int, kind: str, title: str, geometry: tuple[int, int, int, int],
     roles: dict[str, tuple[str, ...]],
 ) -> None:
-    name = f"{index:020x}"
-    x, y, width, height = geometry
+    title_properties = {"show": _literal("true"), "text": _literal(f"'{title}'"),
+                        "fontColor": _fill(INK), "fontSize": _literal("13D"), "bold": _literal("true")}
     visual = {
         "visualType": kind,
         "query": {"queryState": {
@@ -102,17 +159,22 @@ def _visual(
             for role, fields in roles.items()
         }},
         "visualContainerObjects": {
-            "title": [{"properties": {"show": _literal("true"), "text": _literal(f"'{title}'")}}],
+            "title": [{"properties": title_properties}],
+            "background": [{"properties": {"show": _literal("true"), "color": _fill("#FFFFFF"),
+                                           "transparency": _literal("0D")}}],
+            "border": [{"properties": {"show": _literal("true"), "color": _fill(BORDER)}}],
+            "padding": [{"properties": {side: _literal("9D") for side in ("top", "bottom", "left", "right")}}],
         },
         "drillFilterOtherVisuals": True,
     }
     if kind == "slicer":
-        visual["objects"] = {"data": [{"properties": {"mode": _literal("'Dropdown'")}}]}
-    _json(
-        page / "visuals" / name / "visual.json", REPORT_SCHEMA + "visualContainer/2.7.0",
-        name=name, position={"x": x, "y": y, "z": index * 1000, "width": width, "height": height,
-                             "tabOrder": index * 1000}, visual=visual,
-    )
+        visual["objects"] = {
+            "data": [{"properties": {"mode": _literal("'Dropdown'")}}],
+            "header": [{"properties": {"show": _literal("false")}}],
+        }
+    elif kind == "clusteredBarChart":
+        visual["objects"] = {"dataPoint": [{"properties": {"fill": _fill(TEAL)}}]}
+    _write_visual(page, index, geometry, visual)
 
 
 def write_project(path: Path, data: bytes) -> None:
@@ -129,13 +191,15 @@ def write_project(path: Path, data: bytes) -> None:
           pageOrder=[PAGE], activePageName=PAGE)
     page = definition / "pages" / PAGE
     _json(page / "page.json", REPORT_SCHEMA + "page/2.0.0", name=PAGE,
-          displayName="Financial scenarios | Synthetic data", displayOption="FitToPage", width=1200, height=735)
-    _visual(page, 1, "slicer", "Company", (32, 20, 345, 102), {"Values": ("Company",)})
-    _visual(page, 2, "slicer", "Month", (420, 20, 345, 102), {"Values": ("Month",)})
-    _visual(page, 3, "slicer", "Scenario", (807, 20, 345, 102), {"Values": ("Scenario",)})
-    _visual(page, 4, "lineChart", "Monthly pre-tax profit (SGD)", (32, 145, 1120, 320),
-            {"Category": ("Month",), "Y": ("Scenario profit (SGD)",), "Series": ("Scenario",)})
-    _visual(page, 5, "clusteredBarChart", "Profit change against baseline (SGD)", (32, 485, 610, 225),
-            {"Category": ("Scenario",), "Y": ("Profit change (SGD)",)})
-    _visual(page, 6, "tableEx", "Scenario totals (SGD)", (665, 485, 487, 225),
-            {"Values": ("Scenario", "Baseline profit (SGD)", "Scenario profit (SGD)", "Profit change (SGD)")})
+          displayName="Scenario analysis", displayOption="FitToPage", width=1280, height=805,
+          objects={"background": [{"properties": {"color": _fill(CANVAS), "transparency": _literal("0D")}}]})
+    _heading(page)
+    _visual(page, 1, "slicer", "Company", (24, 110, 400, 95), {"Values": (COMPANY_LABEL,)})
+    _visual(page, 2, "slicer", "Month", (440, 110, 400, 95), {"Values": (MONTH_LABEL,)})
+    _visual(page, 3, "slicer", "Scenario", (856, 110, 400, 95), {"Values": (SCENARIO_LABEL,)})
+    _visual(page, 4, "lineChart", "Monthly pre-tax profit (SGD)", (24, 220, 1232, 315),
+            {"Category": (MONTH_LABEL,), "Y": ("Scenario profit (SGD)",), "Series": (SCENARIO_LABEL,)})
+    _visual(page, 5, "clusteredBarChart", "Profit change vs baseline (SGD)", (24, 550, 525, 230),
+            {"Category": (SCENARIO_LABEL,), "Y": ("Profit change (SGD)",)})
+    _visual(page, 6, "tableEx", "Scenario totals (SGD)", (565, 550, 691, 230),
+            {"Values": (SCENARIO_LABEL, "Baseline profit (SGD)", "Scenario profit (SGD)", "Profit change (SGD)")})
