@@ -4,16 +4,48 @@ import argparse
 import csv
 import io
 import json
+from collections.abc import Sequence
 from decimal import Decimal
+from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .bi import verified_snapshot
+from .bi import verified_run
 from .macro import FIELDS as CPI_FIELDS
-from .scenarios import SCENARIOS
+from .presentation import SCENARIO_STYLE
+from .scenarios import BASELINE, BASIS_POINTS_PER_UNIT, SCENARIOS, FinancialRecord, Scenario, calculate_scenario
+from .sensitivity import RATE_SHOCKS, REVENUE_SHOCKS
 
 
 REPORT_MONEY_FIELDS = ("baseline_pre_tax_profit_sgd", "scenario_pre_tax_profit_sgd", "profit_delta_sgd")
+
+
+def _cents(value: Decimal | str) -> str:
+    return str(int(Decimal(value) * 100))
+
+
+def _scenario_row(row: dict[str, str]) -> list[str]:
+    revenue = Decimal(row["scenario_revenue_sgd"]) - Decimal(row["revenue_sgd"])
+    interest = Decimal(row["baseline_interest_expense_sgd"]) - Decimal(row["scenario_interest_expense_sgd"])
+    return [
+        row["company_id"], row["month"][:7], row["scenario_id"],
+        *(_cents(row[field]) for field in REPORT_MONEY_FIELDS), _cents(revenue), _cents(interest),
+    ]
+
+
+def _stress_snapshot(records: Sequence[FinancialRecord]) -> dict:
+    scenarios = [Scenario("sensitivity", revenue, rate) for revenue, rate in product(REVENUE_SHOCKS, RATE_SHOCKS)]
+    observations = []
+    for record in records:
+        baseline = calculate_scenario(record, BASELINE).pre_tax_profit_sgd
+        profits = [
+            _cents(calculate_scenario(record, shock).pre_tax_profit_sgd)
+            if 0 <= record.annual_rate_bps + shock.annual_rate_shock_bps <= BASIS_POINTS_PER_UNIT
+            else None
+            for shock in scenarios
+        ]
+        observations.append([record.company_id, record.month.isoformat()[:7], _cents(baseline), profits])
+    return {"revenue": list(map(str, REVENUE_SHOCKS)), "rates": RATE_SHOCKS, "observations": observations}
 
 
 def _cpi_rows(path: Path | None) -> list[dict[str, str]]:
@@ -29,16 +61,21 @@ def _cpi_rows(path: Path | None) -> list[dict[str, str]]:
 def build_preview(run_dir: Path, output_dir: Path, cpi: Path | None = None) -> None:
     if output_dir.exists() or output_dir.is_symlink():
         raise ValueError(f"output path already exists: {output_dir}")
-    scenario_bytes = verified_snapshot(run_dir)
+    records, scenario_bytes = verified_run(run_dir)
     csv_rows = list(csv.DictReader(io.StringIO(scenario_bytes.decode("utf-8-sig"), newline="")))
-    rows = [
-        [
-            row["company_id"], row["month"][:7], row["scenario_id"],
-            *(str(int(Decimal(row[field]) * 100)) for field in REPORT_MONEY_FIELDS),
-        ]
-        for row in csv_rows
-    ]
-    payload = json.dumps({"rows": rows, "cpi": _cpi_rows(cpi)}, ensure_ascii=True).replace("<", "\\u003c")
+    definitions = {
+        scenario.scenario_id: {
+            "label": SCENARIO_STYLE[scenario.scenario_id][0],
+            "color": SCENARIO_STYLE[scenario.scenario_id][1],
+            "revenue": str(scenario.revenue_change_pct),
+            "rate": scenario.annual_rate_shock_bps,
+        }
+        for scenario in SCENARIOS
+    }
+    payload = json.dumps({
+        "rows": list(map(_scenario_row, csv_rows)), "scenarios": definitions,
+        "stress": _stress_snapshot(records), "cpi": _cpi_rows(cpi),
+    }, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")
     template = Path(__file__).with_name("preview.html").read_text(encoding="utf-8")
 
     output_dir.parent.mkdir(parents=True, exist_ok=True)

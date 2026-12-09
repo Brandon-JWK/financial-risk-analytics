@@ -26,12 +26,18 @@ The script creates a timestamped folder under `data/` and prints the path to `pr
 
 ## Dashboard downloads and design
 
-The [GitHub releases page](https://github.com/Brandon-JWK/financial-risk-analytics/releases) holds the ready-to-open generated dashboards. Open the standalone `index.html` locally, or extract the full bundle to open the Tableau workbook and Power BI project.
+The [GitHub releases page](https://github.com/Brandon-JWK/financial-risk-analytics/releases) holds the ready-to-open dashboards. Open the standalone `index.html` locally. For Tableau and Power BI, select **Extract All** on the downloaded bundle and open the files in the extracted folders.
 
-- Edit [`preview.html`](financial_risk/preview.html) for the browser layout, responsive styles, chart, and filters. The scenario table can select a scenario, and the trend expands to show exact monthly values.
+- Edit [`preview.html`](financial_risk/preview.html) for the browser layout, chart, filters, and shock explorer. Hover over the trend for monthly values or expand its table. **Download filtered CSV** exports the company-months in the selected preset.
 - Edit [`tableau.py`](financial_risk/tableau.py) for Tableau worksheet layouts, dashboard zones, the legend, and the filter cards.
 - Edit [`powerbi.py`](financial_risk/powerbi.py) for the Power BI page, native visuals, and displayed fields. [`presentation.py`](financial_risk/presentation.py) holds the shared native report headings and scenario labels.
 - Review the [browser screenshot](docs/evidence/demo.png) and [Power BI screenshot](docs/evidence/power-bi.png) for the default view.
+
+### Read the results
+
+- **Change vs baseline** is scenario pre-tax profit minus baseline pre-tax profit. The revenue effect and interest effect add up to that change because the model holds operating costs fixed.
+- **Loss periods** counts selected company-months with scenario pre-tax profit below zero. This can be greater than zero even when total portfolio profit is positive.
+- The browser’s **Shock explorer** applies the selected **Company** and **Month** filters to all 30 combinations. Select a cell for exact profit, change and loss count. The overview’s **Scenario** filter continues to control the preset comparison.
 
 ## Run locally
 

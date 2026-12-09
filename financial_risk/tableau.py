@@ -1,6 +1,7 @@
 """Create the packaged Tableau scenario dashboard from a verified CSV."""
 
 from pathlib import Path
+from uuid import NAMESPACE_URL, uuid5
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -11,6 +12,7 @@ from .presentation import BORDER, CANVAS, DATA_NOTE, HEADER, INK, MUTED, SCENARI
 SOURCE = "textscan.finrisk"
 CAPTION = "Synthetic scenario results"
 FILENAME = "scenario_results.csv"
+EXPLAIN_DATA_FEATURE = "_.fcp.ExplainData_AuthorControls.true..."
 DIMENSIONS = {"company_id": "Company", "month": "Month", "scenario_id": "Scenario"}
 LABELS = {
     "scenario_pre_tax_profit_sgd": "Pre-tax profit (SGD)",
@@ -89,6 +91,11 @@ def _title(node: ET.Element, title: str, size: str = "15") -> None:
     ET.SubElement(text, "run", {"bold": "true", "fontsize": size, "fontcolor": INK}).text = title
 
 
+def _document_id(node: ET.Element, name: str) -> None:
+    identifier = uuid5(NAMESPACE_URL, f"urn:finrisk:tableau:{node.tag}:{name}")
+    ET.SubElement(node, "simple-id", {"uuid": "{" + str(identifier).upper() + "}"})
+
+
 def _worksheet(
     worksheets: ET.Element, name: str, axis: str, measure: str, mark: str,
 ) -> None:
@@ -131,6 +138,7 @@ def _worksheet(
         rows = f"({rows} / {_ref('scenario_id')})"
     ET.SubElement(table, "rows").text = rows
     ET.SubElement(table, "cols").text = columns
+    _document_id(worksheet, name)
 
 
 def _zone(parent: ET.Element, zone_id: int, x: int, y: int, w: int, h: int, **options: str) -> ET.Element:
@@ -160,7 +168,6 @@ def _dashboard(root: ET.Element) -> None:
         "sizing-mode": "fixed",
     })
     top = _zone(ET.SubElement(dashboard, "zones"), 1, 0, 0, 100000, 100000, **{"type-v2": "layout-basic"})
-    _zone_style(top, CANVAS)
     header = _zone(top, 2, 0, 0, 100000, 12200, **{"type-v2": "text", "is-floating": "true"})
     _text_zone(header, ((TITLE + "\n", "23", "#FFFFFF", True), (SUBTITLE, "11", "#C9E0E5", False)))
     _zone_style(header, HEADER, margin=17)
@@ -182,6 +189,9 @@ def _dashboard(root: ET.Element) -> None:
         "is-floating": "true",
     })
     _zone_style(legend, "#FFFFFF", margin=4)
+    # Tableau requires child zones before the container's zone-style element.
+    _zone_style(top, CANVAS)
+    _document_id(dashboard, TITLE)
     windows = ET.SubElement(root, "windows", {"source-height": "72"})
     window = ET.SubElement(windows, "window", {"class": "dashboard", "name": TITLE, "maximized": "true"})
     viewpoints = ET.SubElement(window, "viewpoints")
@@ -194,11 +204,18 @@ def write_workbook(path: Path, data: bytes) -> None:
     workbook = ET.Element("workbook", {
         "source-platform": "win", "version": "18.1", "source-build": "2026.2.0 (20262.26.0708.1337)",
     })
+    manifest = ET.SubElement(workbook, "document-format-change-manifest")
+    ET.SubElement(manifest, EXPLAIN_DATA_FEATURE + "ExplainData_AuthorControls")
+    ET.SubElement(manifest, "SheetIdentifierTracking")
     _source(workbook)
     worksheets = ET.SubElement(workbook, "worksheets")
     for chart in CHARTS:
         _worksheet(worksheets, *chart)
     _dashboard(workbook)
+    explain_data = ET.SubElement(workbook, EXPLAIN_DATA_FEATURE + "explain-data", {
+        "enabled-for-viewer": "false", "extreme-values-enabled-for-all": "false",
+    })
+    ET.SubElement(explain_data, "explanation-types")
     ET.indent(workbook)
     with ZipFile(path, "x", compression=ZIP_DEFLATED) as package:
         package.writestr("Financial Risk.twb", ET.tostring(workbook, encoding="utf-8", xml_declaration=True))

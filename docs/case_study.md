@@ -20,14 +20,14 @@ In this synthetic run, the revenue shock has the larger impact. Operating costs 
 ## Evidence and limitations
 
 - The seed-42 Python and PostgreSQL exports matched byte for byte. The same import reuses its run hash, preserving 144 result rows.
-- The local Power BI Desktop DAX query matched the PostgreSQL counts, profits and changes for all four scenarios. The browser demo was checked against both the aggregate totals and one company-month after filtering. [Power BI screenshot](evidence/power-bi.png) · [Browser demo screenshot](evidence/demo.png)
-- The Tableau workbook contains the reconciled data, three worksheets and three filters. Tableau Desktop and Reader reached their sign-in or registration screens, so Tableau's on-screen chart and filter checks are pending.
+- Power BI Desktop matched the PostgreSQL counts, profits, revenue and interest effects, and loss periods for all four scenarios. The browser demo was checked at desktop and mobile sizes, including filtered totals, a custom shock and the CSV download. [Power BI screenshot](evidence/power-bi.png) · [Browser demo screenshot](evidence/demo.png)
+- Tableau Desktop 2026.2 opened the rebuilt packaged workbook and rendered the dashboard from its embedded reconciled CSV. The dashboard contains three worksheets and three filter controls.
 - Tests verify the hand-worked S$19,400 baseline and S$9,200 combined case, zero-shock equality, duplicate and missing inputs, exact rounding, rollbacks and the BI snapshot.
 - The model assumes immediate repricing and static costs and debt within a scenario. It excludes taxes, maturity schedules, working capital, balance-sheet feedback and seasonality. The synthetic generator makes no claim about real companies or future outcomes.
 - The CPI context shows the published All Items index with 2024 as the base year. The 2025 extract was retrieved on 8 December 2026 from data.gov.sg under the Singapore Open Data Licence. [Singapore Department of Statistics dataset](https://data.gov.sg/datasets/d_bdaff844e3ef89d39fceb962ff8f0791/view) · [Singapore Open Data Licence](https://data.gov.sg/open-data-licence)
 
 ## Portfolio discussion
 
-For CSD, demonstrate the input contract, the SQL keys, and the transaction that keeps a failed reconciliation from committing. For DAI, compare the baseline and combined lines, filter to one company-month, then explain the profit change with the model assumptions. Use the hand-worked case before discussing the aggregate.
+For CSD, demonstrate the input contract, the SQL keys, and the transaction that keeps a failed reconciliation from committing. For DAI, compare the baseline and combined lines, then filter to one company-month and use the shock explorer to see how changing revenue or interest affects profit. Use the hand-worked case before discussing the aggregate.
 
 The implementation was built with Codex assistance. This is an independent educational project with synthetic company financials and a separately attributed public CPI series.

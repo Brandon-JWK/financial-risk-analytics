@@ -16,6 +16,8 @@
     p { margin: 0; }
     .hero p { color: #c9e0e5; }
     .data-label { color: #e5f7f5; border: 1px solid #689493; border-radius: 100px; white-space: nowrap; padding: 5px 11px; font-size: .83rem; }
+    .section-links { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 15px; }
+    .section-links a { color: #e5f7f5; font-size: .86rem; text-underline-offset: 4px; }
     .filters, .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     .filters { padding: 17px 0 19px; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; }
     label { display: grid; gap: 4px; font-size: .88rem; font-weight: 650; }
@@ -33,6 +35,10 @@
     .gain { color: #006a5e; }
     .panels { display: grid; grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr); gap: 14px; margin: 15px 0; }
     canvas { display: block; width: 100%; height: 248px; }
+    .chart-shell { position: relative; }
+    .trend-tooltip { position: absolute; top: 1px; width: 168px; padding: 9px 12px; border: 1px solid #bfd1d9; border-radius: 8px; background: #fff; box-shadow: 0 5px 15px #12304025; pointer-events: none; z-index: 1; }
+    .trend-tooltip strong { display: block; font-size: .87rem; }
+    .trend-tooltip span { display: block; color: #4b6070; font-size: .8rem; }
     .legend { display: flex; flex-wrap: wrap; column-gap: 15px; margin: 9px 0 5px; font-size: .84rem; }
     .legend span::before { content: ""; display: inline-block; width: 18px; margin: 0 6px 3px 0; border-top: 3px solid var(--series); }
     .legend span:first-child::before { border-top-style: dashed; }
@@ -46,8 +52,28 @@
     .comparison tr[data-selected] { background: #e4f3ef; }
     .comparison button { border: 0; background: transparent; color: #154a48; font: inherit; font-weight: 650; padding: 3px 0; text-align: left; }
     .comparison button:hover { text-decoration: underline; }
+    .drivers { display: grid; grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)); gap: 9px 15px; padding: 13px 16px; background: #f4f9f8; border: 1px solid #d3e0e6; border-radius: 9px; margin: 15px 0; }
+    .drivers div + div { border-left: 1px solid #d3e0e6; padding-left: 13px; }
+    .drivers strong, .stress-summary strong { display: block; font-variant-numeric: tabular-nums; }
+    .drivers span { font-size: .82rem; color: #4b6070; }
+    .comparison-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+    .text-button { background: white; color: #154a48; border: 1px solid #99acb8; border-radius: 7px; font: inherit; font-size: .84rem; font-weight: 650; padding: 6px 10px; }
+    .text-button:disabled { cursor: default; opacity: .48; }
+    .text-button:hover:not(:disabled) { background: #e4f3ef; }
     .monthly-values { margin-top: 8px; font-size: .87rem; }
     .monthly-values tbody td:first-child { text-align: left; }
+    .stress { margin-bottom: 15px; }
+    .stress-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+    .stress-summary div { padding: 9px 12px; background: #f3f7f9; border-radius: 8px; min-width: 0; overflow-wrap: anywhere; }
+    .stress-summary span { color: #4b6070; font-size: .82rem; }
+    .stress-grid { width: 100%; min-width: 505px; }
+    .stress-grid th, .stress-grid td { text-align: center; padding: 5px 4px; }
+    .stress-grid th:first-child { text-align: left; }
+    .stress-grid button { width: 100%; border-radius: 6px; padding: 7px 4px; border: 1px solid transparent; color: #172c3a; font: inherit; font-weight: 650; background: var(--impact-fill, #f0f4f6); }
+    .stress-grid button[aria-pressed="true"] { border-color: #123040; box-shadow: inset 0 0 0 1px #123040; }
+    .stress-grid button:hover:not(:disabled) { border-color: #123040; }
+    .stress-grid button:disabled { color: #607482; cursor: default; }
+    .stress-note { margin-top: 11px; }
     .notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     summary { cursor: pointer; font-weight: 650; }
     details p { margin-top: 8px; }
@@ -59,6 +85,9 @@
       .hero-inner { flex-wrap: wrap; column-gap: 8px; row-gap: 10px; }
       .filters { grid-template-columns: 1fr 1fr; gap: 9px; }
       .metrics, .notes { grid-template-columns: 1fr; gap: 8px; }
+      .drivers { grid-template-columns: 1fr 1fr; padding: 11px; }
+      .drivers div:first-child { grid-column: 1 / -1; }
+      .drivers div:nth-child(2) { border-left: 0; padding-left: 0; }
       .card, .panel { padding: 13px; }
       canvas { height: 222px; }
     }
@@ -70,11 +99,14 @@
     <div>
       <h1>Financial Scenario Analytics</h1>
       <p>Compare how revenue and borrowing-rate shocks affect pre-tax profit.</p>
+      <nav class="section-links" aria-label="Dashboard sections">
+        <a href="#overview">Overview</a><a href="#stress">Shock explorer</a><a href="#model">Model and data</a>
+      </nav>
     </div>
     <span class="data-label">Synthetic company data · SGD</span>
   </div>
 </header>
-<main>
+<main id="overview">
   <section class="filters" aria-label="Result filters">
     <label>Company<select id="company"><option value="">All companies</option></select></label>
     <label>Month<select id="month"><option value="">All months</option></select></label>
@@ -86,12 +118,22 @@
     <article class="card"><p>Scenario pre-tax profit</p><strong id="profit">—</strong></article>
     <article class="card"><p>Change against baseline</p><strong id="delta">—</strong></article>
   </section>
+  <section class="drivers" aria-label="Profit change drivers">
+    <div><strong>What changed</strong><span id="shockAssumptions"></span></div>
+    <div><strong id="revenueEffect">—</strong><span>Revenue effect</span></div>
+    <div><strong id="interestEffect">—</strong><span>Interest effect</span></div>
+  </section>
   <div class="panels">
     <section class="panel">
       <h2>Monthly pre-tax profit</h2>
       <p id="trendScope" class="secondary"></p>
       <p class="legend"><span style="--series:#536c86">Baseline</span><span id="lineLabel" style="--series:#006a5e">Selected scenario</span></p>
-      <canvas id="trend" role="img" aria-label="Comparison of baseline and selected monthly pre-tax profit"></canvas>
+      <div class="chart-shell">
+        <canvas id="trend" role="img" aria-label="Comparison of baseline and selected monthly pre-tax profit. Exact values are in the table below."></canvas>
+        <div id="trendTooltip" class="trend-tooltip" aria-hidden="true" hidden>
+          <strong id="tooltipMonth"></strong><span id="tooltipBaseline"></span><span id="tooltipScenario"></span><span id="tooltipChange"></span>
+        </div>
+      </div>
       <details class="monthly-values">
         <summary>View exact monthly values</summary>
         <div class="scroll"><table>
@@ -105,13 +147,30 @@
       <p id="coverage" class="secondary"></p>
       <div class="scroll comparison">
         <table>
-          <thead><tr><th scope="col">Scenario</th><th scope="col">Pre-tax profit</th><th scope="col">Change</th></tr></thead>
+          <thead><tr><th scope="col">Scenario</th><th scope="col">Pre-tax profit</th><th scope="col">Change</th><th scope="col" title="Loss-making company-months">Loss periods</th></tr></thead>
           <tbody id="scenarioTable"></tbody>
         </table>
       </div>
+      <div class="comparison-actions"><button id="download" type="button" class="text-button">Download filtered CSV</button></div>
     </section>
   </div>
-  <div class="notes">
+  <section class="panel stress" id="stress" aria-labelledby="stressTitle">
+    <h2 id="stressTitle">Shock explorer</h2>
+    <p class="secondary">Select a cell to test a revenue change and a borrowing-rate change for the companies and months above.</p>
+    <div class="stress-summary" aria-live="polite">
+      <div><span id="stressSelection">Selected shocks</span><strong id="stressProfit">—</strong><span>Scenario pre-tax profit</span></div>
+      <div><span>Change vs baseline</span><strong id="stressChange">—</strong></div>
+      <div><span>Loss-making company-months</span><strong id="stressLosses">—</strong></div>
+    </div>
+    <div class="scroll">
+      <table class="stress-grid" aria-label="Profit change in SGD for combinations of revenue and annual-rate shocks">
+        <thead><tr id="stressHead"><th scope="col">Revenue ↓ / Rate →</th></tr></thead>
+        <tbody id="stressBody"></tbody>
+      </table>
+    </div>
+    <p class="secondary stress-note">Each cell shows the change in pre-tax profit. Select a cell for the exact amount. 100 basis points (bp) equal 1 percentage point.</p>
+  </section>
+  <div class="notes" id="model">
   <details class="panel">
     <summary>Scenario assumptions</summary>
     <p>Operating costs and debt stay fixed. The full debt balance reprices immediately when a rate shock applies. The model divides annual simple interest by 12 and rounds revenue and interest to cents before computing profit. The scenarios are hypothetical and all company records are synthetic.</p>
@@ -129,14 +188,19 @@
   "use strict";
   const el = (id) => document.getElementById(id);
   const snapshot = JSON.parse(el("snapshot").textContent);
-  const rows = snapshot.rows.map(([company, month, scenario, baseline, profit, delta]) =>
-    ({ company, month, scenario, baseline: BigInt(baseline), profit: BigInt(profit), delta: BigInt(delta) })
+  const rows = snapshot.rows.map(([company, month, scenario, baseline, profit, delta, revenue, interest]) =>
+    ({ company, month, scenario, baseline: BigInt(baseline), profit: BigInt(profit), delta: BigInt(delta),
+       revenue: BigInt(revenue), interest: BigInt(interest) })
   );
-  const names = {
-    baseline: "Baseline", revenue_decline: "Revenue decline",
-    rate_increase: "Rate increase", combined: "Combined shock",
-  };
-  const scenarioColors = { baseline: "#536c86", revenue_decline: "#a85c10", rate_increase: "#275dad", combined: "#006a5e" };
+  const scenarios = snapshot.scenarios;
+  const stress = snapshot.stress;
+  const stressRecords = stress.observations.map(([company, month, baseline, profits]) => ({
+    company, month, baseline: BigInt(baseline), profits: profits.map((value) => value === null ? null : BigInt(value)),
+  }));
+  const shockPairs = stress.revenue.flatMap((revenue) => stress.rates.map((rate) => ({ revenue, rate })));
+  const defaultShock = Math.max(0, shockPairs.findIndex(({revenue, rate}) =>
+    revenue === scenarios.combined.revenue && rate === scenarios.combined.rate));
+  let shockIndex = defaultShock, stressValues = [], chartPoints = [], chartTargets = [], activeRows = [];
   const monthFormat = new Intl.DateTimeFormat("en-SG", { month: "short", year: "numeric", timeZone: "UTC" });
   const shortMonthFormat = new Intl.DateTimeFormat("en-SG", { month: "short", timeZone: "UTC" });
   const monthLabel = (month, short = false) => (short ? shortMonthFormat : monthFormat).format(new Date(month + "-01T00:00:00Z"));
@@ -150,9 +214,19 @@
   };
   const sum = (items, field) => items.reduce((total, row) => total + row[field], 0n);
   const amount = (items, field) => items.length ? cash(sum(items, field)) : "—";
+  const signed = (value) => Number(value) > 0 ? "+" + value : String(value).replace("-", "−");
+  const compact = new Intl.NumberFormat("en-SG", { notation: "compact", maximumFractionDigits: 1 });
+  const compactCash = (value) => (value < 0 ? "−" : "") + "S$" + compact.format(Math.abs(value));
+  const lossPeriods = (items) => items.filter((row) => row.profit < 0n).length;
   for (const id of companyIds) el("company").add(new Option(companyLabel(id), id));
   for (const month of months) el("month").add(new Option(monthLabel(month), month));
-  for (const [id, label] of Object.entries(names)) el("scenario").add(new Option(label, id));
+  for (const [id, scenario] of Object.entries(scenarios)) el("scenario").add(new Option(scenario.label, id));
+  for (const rate of stress.rates) {
+    const heading = document.createElement("th");
+    heading.scope = "col";
+    heading.textContent = signed(rate) + " bp";
+    el("stressHead").append(heading);
+  }
   el("scenario").value = "combined";
 
   function drawTrend(points, scenario) {
@@ -166,6 +240,8 @@
     ctx.scale(scale, scale);
     ctx.font = "12px Segoe UI";
     ctx.fillStyle = "#4b6070";
+    chartTargets = [];
+    el("trendTooltip").hidden = true;
     if (!points.length) {
       ctx.fillText("No observations for these filters", 10, height / 2);
       return;
@@ -182,8 +258,8 @@
       (height - padding.top - padding.bottom) * (value - floor) / (ceiling - floor);
     const x = (index) => points.length === 1 ? (width + padding.left) / 2 :
       padding.left + index * (width - padding.left - padding.right) / Math.max(1, points.length - 1);
+    chartTargets = points.map((point, index) => ({ ...point, x: x(index) }));
     ctx.textBaseline = "middle";
-    const compact = new Intl.NumberFormat("en-SG", { notation: "compact", maximumFractionDigits: 1 });
     for (let tick = firstTick; tick <= lastTick; tick++) {
       const value = tick * step;
       const at = y(value);
@@ -193,7 +269,7 @@
       ctx.moveTo(padding.left, at);
       ctx.lineTo(width - padding.right, at);
       ctx.stroke();
-      ctx.fillText((value < 0 ? "−" : "") + "S$" + compact.format(Math.abs(value)), 2, at);
+      ctx.fillText(compactCash(value), 2, at);
     }
     const shortMonths = width < 460 && points[0].month.slice(0, 4) === points.at(-1).month.slice(0, 4);
     const labelWidth = shortMonths ? 32 : 72;
@@ -205,7 +281,7 @@
         ctx.fillText(monthLabel(point.month, shortMonths), x(index), height - 14);
       }
     });
-    for (const [field, color] of [["baseline", "#536c86"], ["profit", scenarioColors[scenario]]]) {
+    for (const [field, color] of [["baseline", scenarios.baseline.color], ["profit", scenarios[scenario].color]]) {
       if (scenario === "baseline" && field === "profit") continue;
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
@@ -227,10 +303,100 @@
     }
   }
 
+  function showTrendTooltip(event) {
+    if (!chartTargets.length) return;
+    const bounds = el("trend").getBoundingClientRect();
+    const cursor = event.clientX - bounds.left;
+    const point = chartTargets.reduce((closest, current) =>
+      Math.abs(current.x - cursor) < Math.abs(closest.x - cursor) ? current : closest);
+    el("tooltipMonth").textContent = monthLabel(point.month);
+    el("tooltipBaseline").textContent = "Baseline " + cash(point.baseline);
+    el("tooltipScenario").textContent = "Scenario " + cash(point.profit);
+    el("tooltipChange").textContent = "Change " + cash(point.profit - point.baseline);
+    const tooltip = el("trendTooltip");
+    tooltip.style.left = Math.max(0, Math.min(bounds.width - 168, point.x + 9)) + "px";
+    tooltip.hidden = false;
+  }
+
+  function selectShock(index) {
+    shockIndex = index;
+    const pair = shockPairs[index], result = stressValues[index];
+    el("stressSelection").textContent = signed(pair.revenue) + "% revenue · " + signed(pair.rate) + " bp";
+    el("stressProfit").textContent = result ? cash(result.profit) : "Unavailable";
+    el("stressChange").textContent = result ? cash(result.delta) : "—";
+    el("stressChange").className = result && result.delta < 0n ? "loss" : "";
+    el("stressLosses").textContent = result ? result.losses + " of " + result.count : "—";
+    for (const button of el("stressBody").querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.shock) === index));
+    }
+  }
+
+  function renderStress(inScope) {
+    const records = stressRecords.filter(inScope);
+    const baseline = sum(records, "baseline");
+    stressValues = shockPairs.map((_, index) => {
+      const profits = records.map((record) => record.profits[index]);
+      if (!profits.length || profits.includes(null)) return null;
+      const profit = profits.reduce((total, value) => total + value, 0n);
+      return { profit, delta: profit - baseline, count: records.length, losses: profits.filter((value) => value < 0n).length };
+    });
+    const largest = Math.max(1, ...stressValues.filter(Boolean).map(({delta}) => Math.abs(Number(delta))));
+    const table = el("stressBody");
+    table.replaceChildren();
+    stress.revenue.forEach((revenue, rowIndex) => {
+      const row = table.insertRow(), label = document.createElement("th");
+      label.scope = "row";
+      label.textContent = signed(revenue) + "%";
+      row.append(label);
+      stress.rates.forEach((rate, columnIndex) => {
+        const index = rowIndex * stress.rates.length + columnIndex;
+        const result = stressValues[index], button = document.createElement("button");
+        button.type = "button";
+        button.dataset.shock = index;
+        button.disabled = result === null;
+        button.textContent = result ? compactCash(Number(result.delta) / 100) : "—";
+        const exact = result ? cash(result.delta) + " change in pre-tax profit" : "Unavailable for these filters";
+        button.title = exact;
+        button.setAttribute("aria-label", signed(revenue) + "% revenue and " + signed(rate) + " bp, " + exact);
+        if (result && result.delta !== 0n) {
+          const tint = result.delta < 0n ? "#a33145" : "#006a5e";
+          const intensity = 9 + 19 * Math.abs(Number(result.delta)) / largest;
+          button.style.setProperty("--impact-fill", "color-mix(in srgb, " + tint + " " + intensity + "%, white)");
+        }
+        button.addEventListener("click", () => selectShock(index));
+        row.insertCell().append(button);
+      });
+    });
+    selectShock(shockIndex);
+  }
+
+  function downloadSelection() {
+    const decimal = (cents) => cash(cents).replace("S$", "").replaceAll(",", "").replace("−", "-");
+    const header = "company_id,month,scenario,baseline_profit_sgd,scenario_profit_sgd,profit_change_sgd,revenue_effect_sgd,interest_effect_sgd";
+    const body = activeRows.map((row) => [
+      row.company, row.month + "-01", row.scenario, decimal(row.baseline), decimal(row.profit),
+      decimal(row.delta), decimal(row.revenue), decimal(row.interest),
+    ].join(","));
+    const url = URL.createObjectURL(new Blob([[header, ...body].join("\n") + "\n"], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "financial-scenario-selection.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function render() {
     const company = el("company").value, month = el("month").value, scenario = el("scenario").value;
-    const filtered = rows.filter((row) => (!company || row.company === company) && (!month || row.month === month));
+    const inScope = (row) => (!company || row.company === company) && (!month || row.month === month);
+    const filtered = rows.filter(inScope);
     const selected = filtered.filter((row) => row.scenario === scenario);
+    activeRows = selected;
+    el("download").disabled = !selected.length;
+    const assumptions = scenarios[scenario];
+    el("shockAssumptions").textContent = assumptions.label + " · " + signed(assumptions.revenue) +
+      "% revenue · " + signed(assumptions.rate) + " bp";
+    el("revenueEffect").textContent = amount(selected, "revenue");
+    el("interestEffect").textContent = amount(selected, "interest");
     el("baseline").textContent = amount(selected, "baseline");
     el("profit").textContent = amount(selected, "profit");
     const delta = sum(selected, "delta");
@@ -238,21 +404,21 @@
     el("delta").className = selected.length ? (delta < 0n ? "loss" : "gain") : "";
     el("coverage").textContent = selected.length +
       (selected.length === 1 ? " company-month" : " company-months") + " in the selected period";
-    el("lineLabel").textContent = names[scenario];
+    el("lineLabel").textContent = assumptions.label;
     el("lineLabel").hidden = scenario === "baseline";
-    el("lineLabel").style.setProperty("--series", scenarioColors[scenario]);
+    el("lineLabel").style.setProperty("--series", assumptions.color);
     el("trendScope").textContent = (company ? companyLabel(company) : "All companies") + " · " +
       (month ? monthLabel(month) : "All months");
     const table = el("scenarioTable");
     table.replaceChildren();
-    for (const [id, label] of Object.entries(names)) {
+    for (const [id, definition] of Object.entries(scenarios)) {
       const choices = filtered.filter((row) => row.scenario === id);
       const impact = sum(choices, "delta");
       const row = table.insertRow();
       if (scenario === id) row.dataset.selected = "";
       const pick = document.createElement("button");
       pick.type = "button";
-      pick.textContent = label;
+      pick.textContent = definition.label;
       pick.setAttribute("aria-pressed", String(scenario === id));
       pick.addEventListener("click", () => {
         el("scenario").value = id;
@@ -262,21 +428,23 @@
       row.insertCell().append(pick);
       row.insertCell().textContent = amount(choices, "profit");
       row.insertCell().textContent = amount(choices, "delta");
+      row.insertCell().textContent = choices.length ? String(lossPeriods(choices)) : "—";
       if (impact < 0n) row.cells[2].className = "loss";
     }
-    const points = months.filter((item) => selected.some((row) => row.month === item)).map((item) => {
+    chartPoints = months.filter((item) => selected.some((row) => row.month === item)).map((item) => {
       const period = selected.filter((row) => row.month === item);
       return { month: item, baseline: sum(period, "baseline"), profit: sum(period, "profit") };
     });
-    drawTrend(points, scenario);
+    drawTrend(chartPoints, scenario);
     const monthlyTable = el("monthlyTable");
     monthlyTable.replaceChildren();
-    for (const point of points) {
+    for (const point of chartPoints) {
       const row = monthlyTable.insertRow();
       for (const value of [monthLabel(point.month), cash(point.baseline), cash(point.profit), cash(point.profit - point.baseline)]) {
         row.insertCell().textContent = value;
       }
     }
+    renderStress(inScope);
   }
   if (snapshot.cpi.length) {
     const first = snapshot.cpi[0], last = snapshot.cpi.at(-1);
@@ -289,9 +457,13 @@
     el("company").value = "";
     el("month").value = "";
     el("scenario").value = "combined";
+    shockIndex = defaultShock;
     render();
   });
-  const resize = new ResizeObserver(render);
+  el("trend").addEventListener("pointermove", showTrendTooltip);
+  el("trend").addEventListener("pointerleave", () => { el("trendTooltip").hidden = true; });
+  el("download").addEventListener("click", downloadSelection);
+  const resize = new ResizeObserver(() => drawTrend(chartPoints, el("scenario").value));
   resize.observe(el("trend"));
   render();
 </script>

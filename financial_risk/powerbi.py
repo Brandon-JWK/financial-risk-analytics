@@ -26,6 +26,10 @@ COLUMNS = {
     "BaselineProfit": ("baseline_pre_tax_profit_sgd", "decimal", "CURRENCY"),
     "ScenarioProfit": ("scenario_pre_tax_profit_sgd", "decimal", "CURRENCY"),
     "ProfitDelta": ("profit_delta_sgd", "decimal", "CURRENCY"),
+    "BaselineRevenue": ("revenue_sgd", "decimal", "CURRENCY"),
+    "ScenarioRevenue": ("scenario_revenue_sgd", "decimal", "CURRENCY"),
+    "BaselineInterest": ("baseline_interest_expense_sgd", "decimal", "CURRENCY"),
+    "ScenarioInterest": ("scenario_interest_expense_sgd", "decimal", "CURRENCY"),
 }
 MEASURES = {
     "Baseline profit (SGD)":
@@ -35,6 +39,12 @@ MEASURES = {
         "IF(HASONEVALUE(Results[Scenario]), SUM(Results[ScenarioProfit]))",
     "Profit change (SGD)":
         "IF(HASONEVALUE(Results[Scenario]), SUM(Results[ProfitDelta]))",
+    "Revenue effect (SGD)":
+        "IF(HASONEVALUE(Results[Scenario]), SUM(Results[ScenarioRevenue]) - SUM(Results[BaselineRevenue]))",
+    "Interest effect (SGD)":
+        "IF(HASONEVALUE(Results[Scenario]), SUM(Results[BaselineInterest]) - SUM(Results[ScenarioInterest]))",
+    "Loss periods":
+        "IF(HASONEVALUE(Results[Scenario]), COALESCE(CALCULATE(COUNTROWS(Results), Results[ScenarioProfit] < 0), 0))",
 }
 
 
@@ -80,7 +90,8 @@ def _model(path: Path, data: bytes) -> None:
         "\t\tdataType: string", "\t\tsummarizeBy: none",
     ]
     for name, expression in MEASURES.items():
-        lines += ["", f"\tmeasure '{name}' = {expression}", "\t\tformatString: #,##0.00;-#,##0.00;0.00"]
+        number_format = "#,##0" if name == "Loss periods" else "#,##0.00;-#,##0.00;0.00"
+        lines += ["", f"\tmeasure '{name}' = {expression}", f"\t\tformatString: {number_format}"]
     lines += [
         "", "\tpartition Results = calculated", "\t\tmode: import", "\t\tsource =",
         f"\t\t\tDATATABLE({types},",
@@ -172,8 +183,14 @@ def _visual(
             "data": [{"properties": {"mode": _literal("'Dropdown'")}}],
             "header": [{"properties": {"show": _literal("false")}}],
         }
-    elif kind == "clusteredBarChart":
-        visual["objects"] = {"dataPoint": [{"properties": {"fill": _fill(TEAL)}}]}
+    elif kind == "barChart":
+        visual["objects"] = {
+            "legend": [{"properties": {"show": _literal("true")}}],
+            "dataPoint": [
+                {"selector": {"metadata": f"{TABLE}.{measure}"}, "properties": {"fill": _fill(color)}}
+                for measure, color in (("Revenue effect (SGD)", TEAL), ("Interest effect (SGD)", "#A85C10"))
+            ],
+        }
     _write_visual(page, index, geometry, visual)
 
 
@@ -197,9 +214,11 @@ def write_project(path: Path, data: bytes) -> None:
     _visual(page, 1, "slicer", "Company", (24, 110, 400, 95), {"Values": (COMPANY_LABEL,)})
     _visual(page, 2, "slicer", "Month", (440, 110, 400, 95), {"Values": (MONTH_LABEL,)})
     _visual(page, 3, "slicer", "Scenario", (856, 110, 400, 95), {"Values": (SCENARIO_LABEL,)})
-    _visual(page, 4, "lineChart", "Monthly pre-tax profit (SGD)", (24, 220, 1232, 315),
-            {"Category": (MONTH_LABEL,), "Y": ("Scenario profit (SGD)",), "Series": (SCENARIO_LABEL,)})
-    _visual(page, 5, "clusteredBarChart", "Profit change vs baseline (SGD)", (24, 550, 525, 230),
-            {"Category": (SCENARIO_LABEL,), "Y": ("Profit change (SGD)",)})
-    _visual(page, 6, "tableEx", "Scenario totals (SGD)", (565, 550, 691, 230),
-            {"Values": (SCENARIO_LABEL, "Baseline profit (SGD)", "Scenario profit (SGD)", "Profit change (SGD)")})
+    _visual(page, 4, "lineChart", "Monthly pre-tax profit (SGD)", (24, 220, 1232, 306),
+            {"Category": (MONTH_LABEL,), "Y": ("Scenario profit (SGD)",), "Series": (SCENARIO_LABEL,),
+             "Tooltips": ("Profit change (SGD)", "Loss periods")})
+    _visual(page, 5, "barChart", "What drives the profit change (SGD)", (24, 541, 505, 243),
+            {"Category": (SCENARIO_LABEL,), "Y": ("Revenue effect (SGD)", "Interest effect (SGD)")})
+    _visual(page, 6, "tableEx", "Profit and loss-making company-months", (545, 541, 711, 243),
+            {"Values": (SCENARIO_LABEL, "Baseline profit (SGD)", "Scenario profit (SGD)",
+                        "Profit change (SGD)", "Loss periods")})

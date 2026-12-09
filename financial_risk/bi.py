@@ -8,10 +8,11 @@ from tempfile import TemporaryDirectory
 
 from .csv_io import RESULT_COLUMNS, load_financials, scenario_rows
 from .powerbi import write_project
+from .scenarios import FinancialRecord
 from .tableau import write_workbook
 
 
-def verified_snapshot(run_dir: Path) -> bytes:
+def verified_run(run_dir: Path) -> tuple[list[FinancialRecord], bytes]:
     data = (run_dir / "scenario_results.csv").read_bytes()
     records = load_financials(run_dir / "financials.csv")
     with io.StringIO(data.decode("utf-8-sig"), newline="") as source:
@@ -22,7 +23,11 @@ def verified_snapshot(run_dir: Path) -> bytes:
         actual = [tuple(row) for row in reader]
     if actual != expected:
         raise ValueError("the scenario export disagrees with the calculator")
-    return data
+    return records, data
+
+
+def verified_snapshot(run_dir: Path) -> bytes:
+    return verified_run(run_dir)[1]
 
 
 def build_reports(run_dir: Path, output_dir: Path) -> None:

@@ -28,6 +28,16 @@ def test_both_reports_use_the_verified_export(tmp_path):
     assert len(workbook.findall("./worksheets/worksheet")) == 3
     assert len(workbook.findall(".//zone[@type-v2='filter']")) == 3
     assert workbook.find(".//zone[@type-v2='color']") is not None
+    layout = workbook.find("./dashboards/dashboard/zones/zone")
+    assert layout is not None
+    assert [child.tag for child in layout] == ["zone"] * 9 + ["zone-style"]
+    identifiers = workbook.findall("./worksheets/worksheet/simple-id") + workbook.findall("./dashboards/dashboard/simple-id")
+    assert len({item.attrib["uuid"] for item in identifiers}) == 4
+    manifest = workbook.find("./document-format-change-manifest")
+    assert manifest is not None
+    assert manifest.find("./SheetIdentifierTracking") is not None
+    assert manifest.find("./_.fcp.ExplainData_AuthorControls.true...ExplainData_AuthorControls") is not None
+    assert workbook.find("./_.fcp.ExplainData_AuthorControls.true...explain-data/explanation-types") is not None
     aliases = workbook.findall("./datasources/datasource/column/aliases/alias")
     assert {alias.attrib["value"] for alias in aliases} == {
         "Baseline", "Revenue decline", "Rate increase", "Combined shock",
@@ -44,9 +54,10 @@ def test_both_reports_use_the_verified_export(tmp_path):
     assert model_rows == [[row[source] for source, _, _ in COLUMNS.values()] for row in source_rows]
     visuals = [json.loads(path.read_text(encoding="utf-8")) for path in powerbi.rglob("visual.json")]
     assert sorted(item["visual"]["visualType"] for item in visuals) == [
-        "clusteredBarChart", "lineChart", "slicer", "slicer", "slicer", "tableEx", "textbox",
+        "barChart", "lineChart", "slicer", "slicer", "slicer", "tableEx", "textbox",
     ]
     assert "REMOVEFILTERS(Results[Scenario label], Results[Scenario order])" in table
+    assert all(f"measure '{measure}'" in table for measure in ("Revenue effect (SGD)", "Interest effect (SGD)", "Loss periods"))
 
 
 def test_bi_build_rejects_a_changed_export(tmp_path):
@@ -69,7 +80,20 @@ def test_offline_preview_contains_reconciled_totals(tmp_path):
     html = (demo / "index.html").read_text(encoding="utf-8")
     data = re.search(r'id="snapshot">(.*?)</script>', html)
     assert data is not None
-    assert len(json.loads(data[1])["rows"]) == 144
+    snapshot = json.loads(data[1])
+    assert len(snapshot["rows"]) == 144
+    assert all(int(row[5]) == int(row[6]) + int(row[7]) for row in snapshot["rows"])
+    stress = snapshot["stress"]
+    observations = stress["observations"]
+    assert len(observations) == 36
+    assert all(len(row[3]) == 30 for row in observations)
+    columns = len(stress["rates"])
+    baseline_index = stress["revenue"].index("0") * columns + stress["rates"].index(0)
+    combined_index = stress["revenue"].index("-10") * columns + stress["rates"].index(200)
+    combined = {(row[0], row[1]): row[4] for row in snapshot["rows"] if row[2] == "combined"}
+    for company, month, baseline, results in observations:
+        assert results[baseline_index] == baseline
+        assert results[combined_index] == combined[(company, month)]
     with (demo / "scenario_totals.csv").open(encoding="utf-8", newline="") as source:
         totals = {row["scenario_id"]: row for row in csv.DictReader(source)}
     assert set(totals) == {"baseline", "revenue_decline", "rate_increase", "combined"}
