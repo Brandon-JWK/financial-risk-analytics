@@ -96,6 +96,27 @@ def _document_id(node: ET.Element, name: str) -> None:
     ET.SubElement(node, "simple-id", {"uuid": "{" + str(identifier).upper() + "}"})
 
 
+def _view_dependencies(view: ET.Element, fields: tuple[str, ...]) -> None:
+    sources = ET.SubElement(view, "datasources")
+    ET.SubElement(sources, "datasource", {"caption": CAPTION, "name": SOURCE})
+    dependencies = ET.SubElement(view, "datasource-dependencies", {"datasource": SOURCE})
+    for field in fields:
+        _field_definition(dependencies, field)
+        ET.SubElement(dependencies, "column-instance", {
+            "column": f"[{field}]", "derivation": "None" if field in DIMENSIONS else "Sum",
+            "name": _field(field), "pivot": "key", "type": _column(field)["type"],
+        })
+
+
+def _shared_filters(workbook: ET.Element) -> None:
+    # A shared view applies each dashboard filter to every sheet using the source.
+    view = ET.SubElement(ET.SubElement(workbook, "shared-views"), "shared-view", {"name": SOURCE})
+    _view_dependencies(view, tuple(DIMENSIONS))
+    for field in DIMENSIONS:
+        filter_node = ET.SubElement(view, "filter", {"class": "categorical", "column": _ref(field)})
+        ET.SubElement(filter_node, "groupfilter", {"function": "level-members", "level": _field(field)})
+
+
 def _worksheet(
     worksheets: ET.Element, name: str, axis: str, measure: str, mark: str,
 ) -> None:
@@ -103,25 +124,10 @@ def _worksheet(
     _title(worksheet, name)
     table = ET.SubElement(worksheet, "table")
     view = ET.SubElement(table, "view")
-    sources = ET.SubElement(view, "datasources")
-    ET.SubElement(sources, "datasource", {"caption": CAPTION, "name": SOURCE})
-    dependencies = ET.SubElement(view, "datasource-dependencies", {"datasource": SOURCE})
-    for field in (*DIMENSIONS, measure):
-        _field_definition(dependencies, field)
-        ET.SubElement(dependencies, "column-instance", {
-            "column": f"[{field}]", "derivation": "None" if field in DIMENSIONS else "Sum",
-            "name": _field(field), "pivot": "key", "type": _column(field)["type"],
-        })
-    slices = []
-    for position, field in enumerate(DIMENSIONS, start=1):
-        filter_node = ET.SubElement(view, "filter", {
-            "class": "categorical", "column": _ref(field), "filter-group": str(position),
-        })
-        ET.SubElement(filter_node, "groupfilter", {"function": "level-members", "level": _field(field)})
-        slices.append(_ref(field))
+    _view_dependencies(view, (*DIMENSIONS, measure))
     slice_node = ET.SubElement(view, "slices")
-    for field in slices:
-        ET.SubElement(slice_node, "column").text = field
+    for field in DIMENSIONS:
+        ET.SubElement(slice_node, "column").text = _ref(field)
     ET.SubElement(view, "aggregation", {"value": "true"})
     style = ET.SubElement(table, "style")
     palette = ET.SubElement(ET.SubElement(style, "style-rule", {"element": "mark"}), "encoding", {
@@ -208,6 +214,7 @@ def write_workbook(path: Path, data: bytes) -> None:
     ET.SubElement(manifest, EXPLAIN_DATA_FEATURE + "ExplainData_AuthorControls")
     ET.SubElement(manifest, "SheetIdentifierTracking")
     _source(workbook)
+    _shared_filters(workbook)
     worksheets = ET.SubElement(workbook, "worksheets")
     for chart in CHARTS:
         _worksheet(worksheets, *chart)

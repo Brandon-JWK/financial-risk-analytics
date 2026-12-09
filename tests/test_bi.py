@@ -28,8 +28,15 @@ def test_both_reports_use_the_verified_export(tmp_path):
     currency_fields = [column for column in workbook.findall(".//column") if column.get("name", "").endswith("_sgd]")]
     assert currency_fields
     assert {column.get("default-format") for column in currency_fields} == {'c"S$"#,##0.00;-"S$"#,##0.00'}
-    assert len(workbook.findall("./worksheets/worksheet")) == 3
-    assert len(workbook.findall(".//zone[@type-v2='filter']")) == 3
+    views = workbook.findall("./worksheets/worksheet/table/view")
+    assert len(views) == 3
+    cards = workbook.findall(".//zone[@type-v2='filter']")
+    assert len(cards) == 3
+    shared_filters = workbook.findall("./shared-views/shared-view/filter")
+    assert {item.attrib["column"] for item in shared_filters} == {card.attrib["param"] for card in cards}
+    for view in views:
+        assert view.find("filter") is None
+        assert {item.text for item in view.findall("slices/column")} == {card.attrib["param"] for card in cards}
     assert workbook.find(".//zone[@type-v2='color']") is not None
     layout = workbook.find("./dashboards/dashboard/zones/zone")
     assert layout is not None
