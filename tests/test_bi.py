@@ -25,6 +25,9 @@ def test_both_reports_use_the_verified_export(tmp_path):
     with ZipFile(reports / "Financial Risk.twbx") as package:
         assert package.read("Data/scenario_results.csv") == expected
         workbook = ET.fromstring(package.read("Financial Risk.twb"))
+    currency_fields = [column for column in workbook.findall(".//column") if column.get("name", "").endswith("_sgd]")]
+    assert currency_fields
+    assert {column.get("default-format") for column in currency_fields} == {'c"S$"#,##0.00;-"S$"#,##0.00'}
     assert len(workbook.findall("./worksheets/worksheet")) == 3
     assert len(workbook.findall(".//zone[@type-v2='filter']")) == 3
     assert workbook.find(".//zone[@type-v2='color']") is not None

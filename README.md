@@ -26,7 +26,7 @@ The script creates a timestamped folder under `data/` and prints the path to `pr
 
 ## Dashboard downloads and design
 
-The [GitHub releases page](https://github.com/Brandon-JWK/financial-risk-analytics/releases) holds the ready-to-open dashboards. Open the standalone `index.html` locally. For Tableau and Power BI, select **Extract All** on the downloaded bundle and open the files in the extracted folders.
+Download `Financial.Risk.twbx`, `index.html`, or `financial-risk-power-bi.zip` from the [latest GitHub release](https://github.com/Brandon-JWK/financial-risk-analytics/releases/latest). Open the standalone workbook in Tableau Desktop and the HTML file in a browser. For Power BI, select **Extract All** on the ZIP and open `Risk.pbip` from the extracted folder. Tableau uses a leading minus sign for negative currency values, such as `-S$10,000.00`.
 
 - Edit [`preview.html`](financial_risk/preview.html) for the browser layout, chart, filters, and shock explorer. Hover over the trend for monthly values or expand its table. **Download filtered CSV** exports the company-months in the selected preset.
 - Edit [`tableau.py`](financial_risk/tableau.py) for Tableau worksheet layouts, dashboard zones, the legend, and the filter cards.

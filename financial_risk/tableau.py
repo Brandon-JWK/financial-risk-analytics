@@ -52,7 +52,7 @@ def _column(field: str) -> dict[str, str]:
         "type": "quantitative" if measure else "nominal",
     }
     if field.endswith("_sgd"):
-        attributes["default-format"] = 'c"S$"#,##0.00;("S$"#,##0.00)'
+        attributes["default-format"] = 'c"S$"#,##0.00;-"S$"#,##0.00'
     return attributes
 
 
