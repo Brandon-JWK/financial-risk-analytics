@@ -32,7 +32,7 @@ Download `Financial.Risk.twbx`, `index.html`, or `financial-risk-power-bi.zip` f
 - Edit [`tableau.py`](financial_risk/tableau.py) for Tableau worksheet layouts, dashboard zones, the legend, and the filter cards.
 - In Tableau, **Company**, **Month** and **Scenario** apply to all three charts. Use **Presentation Mode** (`F7`) to give the dashboard the full window.
 - Edit [`powerbi.py`](financial_risk/powerbi.py) for the Power BI page, native visuals, and displayed fields. [`presentation.py`](financial_risk/presentation.py) holds the shared native report headings and scenario labels.
-- Review the [browser screenshot](docs/evidence/demo.png) and [Power BI screenshot](docs/evidence/power-bi.png) for the default view.
+- View the default dashboard screenshots for [the browser demo](docs/evidence/demo.png), [Tableau](docs/evidence/tableau.png), and [Power BI](docs/evidence/power-bi.png).
 
 ### Read the results
 
