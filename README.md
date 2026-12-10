@@ -4,6 +4,19 @@ Compare how changes in revenue and borrowing rates affect the monthly pre-tax pr
 
 [Code walkthrough](docs/code_walkthrough.md) · [Portfolio case study](docs/case_study.md) · [Data dictionary](docs/data_dictionary.md)
 
+## Open the demo
+
+The private **Final Version** release contains the three dashboards and a Tableau screenshot. The downloaded dashboards include the synthetic snapshot and open offline. [GitHub release](https://github.com/Brandon-JWK/financial-risk-analytics/releases/latest)
+
+| Download | How to open it |
+|---|---|
+| `index.html` | Open in a browser for the interactive demo. |
+| `Financial.Risk.twbx` | Open in Tableau Desktop. Press `F7` for Presentation Mode. |
+| `financial-risk-power-bi.zip` | Select **Extract All**, then open `Risk.pbip` in Power BI Desktop. Use **Home → Refresh** if the model opens without data. |
+| `tableau.png` | Open the Tableau dashboard screenshot in any image viewer. |
+
+[Browser screenshot](docs/evidence/demo.png) · [Tableau screenshot](docs/evidence/tableau.png) · [Power BI screenshot](docs/evidence/power-bi.png)
+
 ## Rebuild the full demo
 
 Python 3.12 and PostgreSQL 18 are the prerequisites. In this repository, install the pinned dependencies in the local environment and run the PowerShell demo script.
@@ -11,10 +24,10 @@ Python 3.12 and PostgreSQL 18 are the prerequisites. In this repository, install
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt -r requirements-db.txt
-.\scripts\build-demo.ps1 -IncludeCpi
+.\scripts\build-demo.ps1 -OutputDir data/my-showcase -IncludeCpi
 ```
 
-The script creates a timestamped folder under `data/` and prints the path to `preview/index.html`. The same folder contains the Python and PostgreSQL CSVs, the Tableau workbook, the Power BI project and sensitivity results. Use `-OutputDir data/my-showcase` to pick a fresh destination. The optional `-IncludeCpi` uses the public data.gov.sg API for one historical series. The remainder runs locally.
+Choose a fresh output directory. Omit `-OutputDir` to create a timestamped folder under `data/`. The script prints the path to `preview/index.html`. The build contains the Python and PostgreSQL CSVs, the Tableau workbook, the Power BI project and sensitivity results. `-IncludeCpi` adds historical Singapore CPI from data.gov.sg and requires an internet connection.
 
 | File | How to view it |
 |---|---|
@@ -24,15 +37,12 @@ The script creates a timestamped folder under `data/` and prints the path to `pr
 | `preview/scenario_totals.csv` | Compare with the dashboard table or with [the PostgreSQL reconciliation query](sql/reconcile.sql). |
 | `sensitivity.csv` | Review 30 shock combinations, including the number of company-months with a loss. |
 
-## Dashboard downloads and design
-
-Download `Financial.Risk.twbx`, `index.html`, or `financial-risk-power-bi.zip` from the [latest GitHub release](https://github.com/Brandon-JWK/financial-risk-analytics/releases/latest). Open the standalone workbook in Tableau Desktop and the HTML file in a browser. For Power BI, select **Extract All** on the ZIP and open `Risk.pbip` from the extracted folder. Tableau uses a leading minus sign for negative currency values, such as `-S$10,000.00`.
+## Dashboard design
 
 - Edit [`preview.html`](financial_risk/preview.html) for the browser layout, chart, filters, and shock explorer. Hover over the trend for monthly values or expand its table. **Download filtered CSV** exports the company-months in the selected preset.
 - Edit [`tableau.py`](financial_risk/tableau.py) for Tableau worksheet layouts, dashboard zones, the legend, and the filter cards.
-- In Tableau, **Company**, **Month** and **Scenario** apply to all three charts. Use **Presentation Mode** (`F7`) to give the dashboard the full window.
+- In Tableau, **Company**, **Month** and **Scenario** apply to all three charts. Negative currency values use a leading minus sign, as in `-S$10,000.00`.
 - Edit [`powerbi.py`](financial_risk/powerbi.py) for the Power BI page, native visuals, and displayed fields. [`presentation.py`](financial_risk/presentation.py) holds the shared native report headings and scenario labels.
-- View the default dashboard screenshots for [the browser demo](docs/evidence/demo.png), [Tableau](docs/evidence/tableau.png), and [Power BI](docs/evidence/power-bi.png).
 
 ### Read the results
 
@@ -90,9 +100,9 @@ Remove-Item Env:FINRISK_TEST_POSTGRES
 
 The project stores financial inputs and definitions in typed tables. The SQL view calculates results independently. The loader compares each field with Python and rolls back the load if they differ. Reimporting the same inputs under the same model version and scenario definitions reuses the existing run ID. Export accepts `--run <run_id>` for a particular saved run and otherwise uses the most recently created run.
 
-The project user is `finrisk_writer`, with SELECT and INSERT permissions on the input tables and SELECT on the results view. The database is `finrisk` at `127.0.0.1:55432`. An existing dedicated project database that has already applied [the initial SQL](sql/001_initial.sql) can be used through the `FINRISK_DATABASE_URL` environment variable. Stop the bundled cluster with `python -m financial_risk.local_postgres stop` when you finish.
+The project user is `finrisk_writer`, with SELECT and INSERT permissions on the input tables and SELECT on the results view. The database is `finrisk` at `127.0.0.1:55432`. To connect to an existing dedicated project database, apply the schema and grant the writer permissions before setting `FINRISK_DATABASE_URL` in PowerShell. `.env.example` shows the variable syntax. Use the project Python executable to run `-m financial_risk.local_postgres stop` when you finish. [Initial SQL](sql/001_initial.sql)
 
-To inspect the project cluster in pgAdmin, run `python -m financial_risk.local_postgres pgadmin-config` using the project environment. Import the printed JSON file through **Tools → Import/Export Servers** and keep any existing servers. The connection uses the project writer role; the generated password file stays in local application data. Open the registered database's Query Tool and run [reconcile.sql](sql/reconcile.sql). [pgAdmin import documentation](https://www.pgadmin.org/docs/pgadmin4/latest/import_export_servers.html)
+To inspect the project cluster in pgAdmin, run `python -m financial_risk.local_postgres pgadmin-config` using the project environment. Import the printed JSON file through **Tools → Import/Export Servers** and keep any existing servers. The connection uses the project writer role. The generated password file stays in local application data. Open the database's Query Tool to run the reconciliation query. [Reconciliation SQL](sql/reconcile.sql) · [pgAdmin import documentation](https://www.pgadmin.org/docs/pgadmin4/latest/import_export_servers.html)
 
 ## Run a custom sensitivity grid
 

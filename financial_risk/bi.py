@@ -26,14 +26,10 @@ def verified_run(run_dir: Path) -> tuple[list[FinancialRecord], bytes]:
     return records, data
 
 
-def verified_snapshot(run_dir: Path) -> bytes:
-    return verified_run(run_dir)[1]
-
-
 def build_reports(run_dir: Path, output_dir: Path) -> None:
     if output_dir.exists() or output_dir.is_symlink():
         raise ValueError(f"output path already exists: {output_dir}")
-    data = verified_snapshot(run_dir)
+    _, data = verified_run(run_dir)
     output_dir.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".reports-", dir=output_dir.parent) as temporary:
         candidate = Path(temporary) / "reports"

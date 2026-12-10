@@ -84,13 +84,14 @@ def financial_row(record: FinancialRecord) -> tuple[str, str, str, str, str, int
 
 def scenario_rows(records: Sequence[FinancialRecord]) -> Iterable[tuple[object, ...]]:
     for record in records:
+        inputs = financial_row(record)
         baseline = calculate_scenario(record, BASELINE)
         for scenario in SCENARIOS:
             try:
                 result = baseline if scenario is BASELINE else calculate_scenario(record, scenario)
             except ValueError as error:
                 raise ValueError(f"{record.company_id}/{record.month}/{scenario.scenario_id}: {error}") from error
-            yield financial_row(record) + (
+            yield inputs + (
                 scenario.scenario_id,
                 scenario.revenue_change_pct,
                 scenario.annual_rate_shock_bps,

@@ -1,10 +1,12 @@
-# Portfolio case study
+# Financial Risk & Scenario Analytics case study
 
 ## Problem and approach
 
 Scenario dashboards can hide errors when model assumptions, database grain and reporting measures are unclear. This project makes the workflow traceable. A company-month has typed financial inputs and explicit units. A scenario applies a specified revenue change and annual rate shock. Python and PostgreSQL calculate each outcome separately and must agree before the dataset is used for BI.
 
 The demo uses 36 fictional company-months and four scenarios. The two BI artifacts and offline browser demo use one reconciled snapshot. A separate grid evaluates 30 combinations of revenue and rate shocks.
+
+The final private release contains the browser HTML, Tableau workbook, Tableau screenshot and Power BI project ZIP. [GitHub release](https://github.com/Brandon-JWK/financial-risk-analytics/releases/latest)
 
 ## What the seed-42 demo showed
 
@@ -24,7 +26,7 @@ In this synthetic run, the revenue shock has the larger impact. Operating costs 
 - Tableau Desktop 2026.2 rendered the dashboard from its embedded reconciled CSV. Filtering to one company, month and scenario updated all three charts. The June 2025 combined scenario for Fictional A showed −S$6,311.61 of pre-tax profit, matching the SQL export. [Tableau screenshot](evidence/tableau.png)
 - Tests verify the hand-worked S$19,400 baseline and S$9,200 combined case, zero-shock equality, duplicate and missing inputs, exact rounding, rollbacks and the BI snapshot.
 - The model assumes immediate repricing and static costs and debt within a scenario. It excludes taxes, maturity schedules, working capital, balance-sheet feedback and seasonality. The synthetic generator makes no claim about real companies or future outcomes.
-- The CPI context shows the published All Items index with 2024 as the base year. The 2025 extract was retrieved on 8 December 2026 from data.gov.sg under the Singapore Open Data Licence. [Singapore Department of Statistics dataset](https://data.gov.sg/datasets/d_bdaff844e3ef89d39fceb962ff8f0791/view) · [Singapore Open Data Licence](https://data.gov.sg/open-data-licence)
+- The CPI context shows the published All Items index with 2024 as the base year. The 2025 extract was verified again on 10 December 2026 against data.gov.sg under the Singapore Open Data Licence. [Singapore Department of Statistics dataset](https://data.gov.sg/datasets/d_bdaff844e3ef89d39fceb962ff8f0791/view) · [Singapore Open Data Licence](https://data.gov.sg/open-data-licence)
 
 ## Portfolio discussion
 

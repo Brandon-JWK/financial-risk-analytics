@@ -56,12 +56,13 @@ def _column(field: str) -> dict[str, str]:
     return attributes
 
 
-def _field_definition(parent: ET.Element, field: str) -> None:
+def _field_definition(parent: ET.Element, field: str) -> ET.Element:
     column = ET.SubElement(parent, "column", _column(field))
     if field == "scenario_id":
         aliases = ET.SubElement(column, "aliases")
         for scenario, (label, _) in SCENARIO_STYLE.items():
             ET.SubElement(aliases, "alias", {"key": f'"{scenario}"', "value": label})
+    return column
 
 
 def _source(root: ET.Element) -> None:
@@ -84,11 +85,11 @@ def _source(root: ET.Element) -> None:
         _field_definition(datasource, field)
 
 
-def _title(node: ET.Element, title: str, size: str = "15") -> None:
+def _title(node: ET.Element, title: str) -> None:
     layout = ET.SubElement(node, "layout-options")
     header = ET.SubElement(layout, "title")
     text = ET.SubElement(header, "formatted-text")
-    ET.SubElement(text, "run", {"bold": "true", "fontsize": size, "fontcolor": INK}).text = title
+    ET.SubElement(text, "run", {"bold": "true", "fontsize": "15", "fontcolor": INK}).text = title
 
 
 def _document_id(node: ET.Element, name: str) -> None:
@@ -101,10 +102,10 @@ def _view_dependencies(view: ET.Element, fields: tuple[str, ...]) -> None:
     ET.SubElement(sources, "datasource", {"caption": CAPTION, "name": SOURCE})
     dependencies = ET.SubElement(view, "datasource-dependencies", {"datasource": SOURCE})
     for field in fields:
-        _field_definition(dependencies, field)
+        column = _field_definition(dependencies, field)
         ET.SubElement(dependencies, "column-instance", {
             "column": f"[{field}]", "derivation": "None" if field in DIMENSIONS else "Sum",
-            "name": _field(field), "pivot": "key", "type": _column(field)["type"],
+            "name": _field(field), "pivot": "key", "type": column.attrib["type"],
         })
 
 

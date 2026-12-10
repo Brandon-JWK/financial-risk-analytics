@@ -1,8 +1,10 @@
-# Project 01 code walkthrough
+# Financial Risk & Scenario Analytics code walkthrough
 
 ## Start with one company-month
 
 The project answers a focused question. If revenue or the borrowing rate changes while operating costs and debt stay fixed, how much does that change one month of pre-tax profit?
+
+For setup commands and release downloads, see the project README. For the fields emitted by the calculator, sensitivity analysis and browser export, see the data dictionary. [README](../README.md) · [Data dictionary](data_dictionary.md)
 
 Take a fictional company with S$100,000 in revenue, S$80,000 in operating costs and S$120,000 of debt at 600 basis points per year. Its baseline interest is S$600 for the month and its pre-tax profit is S$19,400. A combined shock takes 10% off revenue and adds 200 basis points to the annual borrowing rate. New revenue is S$90,000. Monthly interest rises to S$800. Subtracting costs and interest gives S$9,200 in pre-tax profit. The S$10,200 change can be explained as S$10,000 of lower revenue and S$200 of higher interest.
 

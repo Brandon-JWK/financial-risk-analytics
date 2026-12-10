@@ -4,7 +4,7 @@ The generator creates three fictional companies and 12 monthly observations per 
 
 ## financials.csv
 
-The primary key is `(company_id, month)`. The CSV uses one header row and expects every field on every data row. An input file may reorder the columns. Money uses SGD in whole cents and is exported to two decimal places.
+The primary key is `(company_id, month)`. The UTF-8 CSV uses one header row and expects every field on every data row. An input file may reorder the columns. Money uses SGD in whole cents and is exported to two decimal places.
 
 | Column | Type and meaning |
 |---|---|
@@ -33,3 +33,12 @@ The result key is `(company_id, month, scenario_id)`. The output includes all in
 | `profit_delta_sgd` | Scenario pre-tax profit less baseline pre-tax profit, with negative values indicating a decrease |
 
 Filter or group by scenario before aggregating baseline metrics, which repeat once per scenario for the same company-month. Compare debt balances at a point in time. Summing them across months would count repeated snapshots.
+
+## Other exports
+
+| File | Row grain and contents |
+|---|---|
+| `preview/scenario_totals.csv` | One row per preset. `company_months` counts observations. The three SGD columns sum baseline profit, scenario profit and profit change for that preset. |
+| `sensitivity.csv` | One row per revenue and annual-rate shock pair. Includes the observation count, baseline and scenario profit, profit change, and the number of company-months with scenario profit below zero. The default grid has 30 pairs. |
+| `singapore-cpi-2025.csv` | One observed All Items CPI value per month. `cpi_index_2024_base` uses 2024 = 100 and `source_dataset` identifies the data.gov.sg dataset. This optional series is displayed as historical context. |
+| Browser filtered CSV | One row per selected company-month for the selected preset. `scenario` is the preset ID. `revenue_effect_sgd` is shocked revenue less baseline revenue. `interest_effect_sgd` is baseline interest less shocked interest. The two effects sum to `profit_change_sgd`. |
