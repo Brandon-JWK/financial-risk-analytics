@@ -15,7 +15,7 @@ The private **Final Version** release contains the three dashboards and a Tablea
 | `financial-risk-power-bi.zip` | Select **Extract All**, then open `Risk.pbip` in Power BI Desktop. Use **Home → Refresh** if the model opens without data. |
 | `tableau.png` | Open the Tableau dashboard screenshot in any image viewer. |
 
-[Browser screenshot](docs/evidence/demo.png) · [Tableau screenshot](docs/evidence/tableau.png) · [Power BI screenshot](docs/evidence/power-bi.png)
+[Browser dashboard](docs/evidence/demo.png) · [Shock explorer](docs/evidence/shock-explorer.png) · [Tableau screenshot](docs/evidence/tableau.png) · [Power BI screenshot](docs/evidence/power-bi.png)
 
 ## Rebuild the full demo
 
