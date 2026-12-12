@@ -1,6 +1,6 @@
 # Financial Risk & Scenario Analytics development instructions
 
-- Read the parent portfolio's `AGENTS.md`, `PORTFOLIO_PLAN.md`, `TECH_STACK.md`, `ROADMAP.md`, `PROGRESS.md`, `DEPLOYMENT_PLAN.md` and `DECISIONS.md` for milestones and handover. If this repository is opened alone, this file carries the project-specific instructions.
+- In the portfolio workspace, start with parent `AGENTS.md`. Use `PORTFOLIO_PLAN.md` for milestones, `HANDOVER.md` for setup and `STANDARDS.md` for shared UI and release conventions. In a standalone checkout, follow the project instructions below.
 - Build and test one milestone at a time. Use PowerShell, Python 3.12, a project-local virtual environment and pinned development dependencies. Explain key calculations, assumptions and trade-offs in plain language.
 - Use original logic and fictional or appropriately licensed public data. Exclude confidential MAS and Accenture material and real personal financial records. Describe scenario outputs as educational simulations.
 - Keep the calculator independent of storage and presentation. PostgreSQL stores the inputs and independently calculates results. Use pgAdmin for database administration. Build Tableau, Power BI and the offline browser demo from the same verified snapshot.
