@@ -62,7 +62,8 @@
     .drivers div + div { border-left: 1px solid #d3e0e6; padding-left: 13px; }
     .drivers strong, .stress-summary strong { display: block; font-variant-numeric: tabular-nums; }
     .drivers span { font-size: .82rem; color: #4b6070; }
-    .comparison-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+    .comparison-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; margin-top: 14px; }
+    .comparison-actions p { margin: 0; }
     .text-button { background: white; color: #154a48; border: 1px solid #99acb8; border-radius: 7px; font: inherit; font-size: .84rem; font-weight: 650; padding: 6px 10px; }
     .text-button:disabled { cursor: default; opacity: .48; }
     .monthly-values { margin-top: 8px; font-size: .87rem; }
@@ -173,7 +174,10 @@
           <tbody id="scenarioTable"></tbody>
         </table>
       </div>
-      <div class="comparison-actions"><button id="download" type="button" class="text-button">Download filtered CSV</button></div>
+      <div class="comparison-actions">
+        <p id="exportSummary" class="secondary"></p>
+        <button id="download" type="button" class="text-button" aria-describedby="exportSummary">Download filtered CSV</button>
+      </div>
     </section>
   </div>
   <section class="panel stress" id="stress" aria-labelledby="stressTitle">
@@ -434,6 +438,9 @@
     activeRows = selected;
     el("download").disabled = !selected.length;
     const assumptions = scenarios[scenario];
+    el("exportSummary").textContent = selected.length
+      ? assumptions.label + " · " + selected.length + (selected.length === 1 ? " row in CSV" : " rows in CSV")
+      : "No CSV rows for the current filters";
     el("shockAssumptions").textContent = assumptions.label + " · " + signed(assumptions.revenue) +
       "% revenue · " + signed(assumptions.rate) + " bp";
     el("revenueEffect").textContent = amount(selected, "revenue");
