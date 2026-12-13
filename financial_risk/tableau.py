@@ -175,22 +175,25 @@ def _dashboard(root: ET.Element) -> None:
         "sizing-mode": "fixed",
     })
     top = _zone(ET.SubElement(dashboard, "zones"), 1, 0, 0, 100000, 100000, **{"type-v2": "layout-basic"})
-    header = _zone(top, 2, 0, 0, 100000, 12200, **{"type-v2": "text", "is-floating": "true"})
+    header = _zone(top, 2, 0, 0, 100000, 12400, **{"type-v2": "text", "is-floating": "true"})
     _text_zone(header, ((TITLE + "\n", "23", "#FFFFFF", True), (SUBTITLE, "11", "#C9E0E5", False)))
     _zone_style(header, HEADER, margin=17)
-    note = _zone(top, 3, 2200, 12900, 95500, 2900, **{"type-v2": "text", "is-floating": "true"})
-    _text_zone(note, ((DATA_NOTE, "11", MUTED, True),))
+    note = _zone(top, 3, 2200, 13000, 95500, 3500, **{"type-v2": "text", "is-floating": "true"})
+    _text_zone(note, (
+        (DATA_NOTE, "11", INK, True),
+        ("   ·   Filters apply to all charts. Hover over a mark for its exact value.", "11", MUTED, False),
+    ))
     for position, field in enumerate(DIMENSIONS):
-        card = _zone(top, 4 + position, 2200 + 32200 * position, 16200, 31100, 6300, **{
+        card = _zone(top, 4 + position, 2200 + 32200 * position, 16900, 31100, 6900, **{
             "type-v2": "filter", "name": CHARTS[0][0], "param": _ref(field), "mode": "dropdown",
             "is-floating": "true",
         })
         _zone_style(card, "#FFFFFF", margin=5, border=BORDER)
-    layouts = ((2200, 27000, 95500, 34300), (2200, 62700, 46200, 34100), (49700, 62700, 48000, 34100))
+    layouts = ((2200, 29200, 95500, 32300), (2200, 62900, 46200, 34500), (49700, 62900, 48000, 34500))
     for zone_id, ((name, *_), location) in enumerate(zip(CHARTS, layouts), start=7):
         chart = _zone(top, zone_id, *location, name=name, **{"is-floating": "true"})
         _zone_style(chart, "#FFFFFF", margin=7, border=BORDER)
-    legend = _zone(top, 10, 2200, 23100, 95500, 3500, **{
+    legend = _zone(top, 10, 2200, 24400, 95500, 4100, **{
         "type-v2": "color", "name": CHARTS[0][0], "param": _ref("scenario_id"),
         "pane-specification-id": "0", "legend-orientation": "horizontal", "show-title": "false",
         "is-floating": "true",
@@ -214,6 +217,8 @@ def write_workbook(path: Path, data: bytes) -> None:
     manifest = ET.SubElement(workbook, "document-format-change-manifest")
     ET.SubElement(manifest, EXPLAIN_DATA_FEATURE + "ExplainData_AuthorControls")
     ET.SubElement(manifest, "SheetIdentifierTracking")
+    animation = ET.SubElement(ET.SubElement(workbook, "style"), "style-rule", {"element": "animation"})
+    ET.SubElement(animation, "format", {"attr": "animation-on", "value": "true"})
     _source(workbook)
     _shared_filters(workbook)
     worksheets = ET.SubElement(workbook, "worksheets")

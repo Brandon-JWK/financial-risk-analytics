@@ -1,14 +1,14 @@
 """Display labels and colours used by the native BI reports."""
 
-TITLE = "Financial Scenario Analytics"
+TITLE = "Financial Risk & Scenario Analytics"
 SUBTITLE = "Pre-tax profit under revenue and borrowing-rate shocks"
 DATA_NOTE = "Synthetic company data · SGD"
-CANVAS = "#EDF3F6"
-HEADER = "#123040"
-INK = "#172C3A"
-MUTED = "#4B6070"
+CANVAS = "#F1F5F9"
+HEADER = "#112740"
+INK = "#14263D"
+MUTED = "#445D73"
 BORDER = "#D3E0E6"
-TEAL = "#006A5E"
+TEAL = "#005D57"
 
 SCENARIO_STYLE = {
     "baseline": ("Baseline", "#536C86"),

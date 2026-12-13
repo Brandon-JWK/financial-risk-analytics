@@ -143,7 +143,7 @@ def _heading(page: Path) -> None:
             (SUBTITLE + "  ·  " + DATA_NOTE, "11pt", "#D6E9ED", "normal"),
         )
     ]
-    _write_visual(page, 7, (0, 0, 1280, 94), {
+    _write_visual(page, 0, (0, 0, 1280, 100), {
         "visualType": "textbox",
         "objects": {"general": [{"properties": {"paragraphs": paragraphs}}]},
         "visualContainerObjects": {
@@ -159,7 +159,7 @@ def _heading(page: Path) -> None:
 
 def _visual(
     page: Path, index: int, kind: str, title: str, geometry: tuple[int, int, int, int],
-    roles: dict[str, tuple[str, ...]],
+    roles: dict[str, tuple[str, ...]], description: str,
 ) -> None:
     title_properties = {"show": _literal("true"), "text": _literal(f"'{title}'"),
                         "fontColor": _fill(INK), "fontSize": _literal("13D"), "bold": _literal("true")}
@@ -171,6 +171,7 @@ def _visual(
         }},
         "visualContainerObjects": {
             "title": [{"properties": title_properties}],
+            "general": [{"properties": {"altText": _literal(f"'{description}'")}}],
             "background": [{"properties": {"show": _literal("true"), "color": _fill("#FFFFFF"),
                                            "transparency": _literal("0D")}}],
             "border": [{"properties": {"show": _literal("true"), "color": _fill(BORDER)}}],
@@ -194,6 +195,40 @@ def _visual(
     _write_visual(page, index, geometry, visual)
 
 
+def _clear_filters(page: Path) -> None:
+    _write_visual(page, 4, (1094, 137, 162, 48), {
+        "visualType": "actionButton",
+        "objects": {
+            "text": [
+                {"properties": {"show": _literal("true")}},
+                {"selector": {"id": "default"}, "properties": {
+                    "text": _literal("'Clear filters'"), "fontSize": _literal("11D"),
+                    "fontColor": _fill("#FFFFFF"), "horizontalAlignment": _literal("'center'"),
+                    "verticalAlignment": _literal("'middle'"),
+                }},
+            ],
+            "icon": [{"properties": {"show": _literal("false")}}],
+            "shape": [
+                {"properties": {"tileShape": _literal("'rectangleRounded'"), "roundEdge": _literal("8L")}},
+                {"selector": {"id": "default"}, "properties": {"tileShape": _literal("'rectangleRounded'")}},
+            ],
+            "fill": [
+                {"properties": {"show": _literal("true")}},
+                *({"selector": {"id": state}, "properties": {"fillColor": _fill(color)}}
+                  for state, color in (("default", TEAL), ("hover", "#064A46"), ("selected", "#083C38"))),
+            ],
+        },
+        "visualContainerObjects": {
+            "general": [{"properties": {"altText": _literal("'Clear company, month and scenario filters'")}}],
+            "visualLink": [{"properties": {
+                "show": _literal("true"),
+                "type": _literal("'ClearAllSlicers'"),
+                "tooltip": _literal("'Show all companies, months and scenarios'"),
+            }}],
+        },
+    })
+
+
 def write_project(path: Path, data: bytes) -> None:
     _model(path, data)
     _json(path / "Risk.pbip", "pbip/pbipProperties/1.0.0", version="1.0", artifacts=[{"report": {"path": REPORT}}],
@@ -211,14 +246,21 @@ def write_project(path: Path, data: bytes) -> None:
           displayName="Scenario analysis", displayOption="FitToPage", width=1280, height=805,
           objects={"background": [{"properties": {"color": _fill(CANVAS), "transparency": _literal("0D")}}]})
     _heading(page)
-    _visual(page, 1, "slicer", "Company", (24, 110, 400, 95), {"Values": (COMPANY_LABEL,)})
-    _visual(page, 2, "slicer", "Month", (440, 110, 400, 95), {"Values": (MONTH_LABEL,)})
-    _visual(page, 3, "slicer", "Scenario", (856, 110, 400, 95), {"Values": (SCENARIO_LABEL,)})
-    _visual(page, 4, "lineChart", "Monthly pre-tax profit (SGD)", (24, 220, 1232, 306),
+    _visual(page, 1, "slicer", "Company", (24, 114, 338, 94), {"Values": (COMPANY_LABEL,)},
+            "Filter every view by fictional company.")
+    _visual(page, 2, "slicer", "Month", (378, 114, 338, 94), {"Values": (MONTH_LABEL,)},
+            "Filter every view by calendar month.")
+    _visual(page, 3, "slicer", "Scenario", (732, 114, 346, 94), {"Values": (SCENARIO_LABEL,)},
+            "Compare all scenarios or focus on a selected shock.")
+    _clear_filters(page)
+    _visual(page, 5, "lineChart", "Monthly pre-tax profit (SGD)", (24, 224, 1232, 298),
             {"Category": (MONTH_LABEL,), "Y": ("Scenario profit (SGD)",), "Series": (SCENARIO_LABEL,),
-             "Tooltips": ("Profit change (SGD)", "Loss periods")})
-    _visual(page, 5, "barChart", "What drives the profit change (SGD)", (24, 541, 505, 243),
-            {"Category": (SCENARIO_LABEL,), "Y": ("Revenue effect (SGD)", "Interest effect (SGD)")})
-    _visual(page, 6, "tableEx", "Profit and loss-making company-months", (545, 541, 711, 243),
+             "Tooltips": ("Profit change (SGD)", "Loss periods")},
+            "Compare monthly pre-tax profit across scenarios. The table below shows exact scenario totals.")
+    _visual(page, 6, "barChart", "What drives the profit change (SGD)", (24, 538, 505, 246),
+            {"Category": (SCENARIO_LABEL,), "Y": ("Revenue effect (SGD)", "Interest effect (SGD)")},
+            "Compare the revenue and interest contributions to the change in pre-tax profit.")
+    _visual(page, 7, "tableEx", "Profit and loss-making company-months", (545, 538, 711, 246),
             {"Values": (SCENARIO_LABEL, "Baseline profit (SGD)", "Scenario profit (SGD)",
-                        "Profit change (SGD)", "Loss periods")})
+                        "Profit change (SGD)", "Loss periods")},
+            "Read exact totals and the number of loss-making company-months for each scenario.")

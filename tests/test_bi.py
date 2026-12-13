@@ -25,6 +25,8 @@ def test_both_reports_use_the_verified_export(tmp_path):
     with ZipFile(reports / "Financial Risk.twbx") as package:
         assert package.read("Data/scenario_results.csv") == expected
         workbook = ET.fromstring(package.read("Financial Risk.twb"))
+    animation = workbook.find("./style/style-rule[@element='animation']/format[@attr='animation-on']")
+    assert animation is not None and animation.get("value") == "true"
     currency_fields = [column for column in workbook.findall(".//column") if column.get("name", "").endswith("_sgd]")]
     assert currency_fields
     assert {column.get("default-format") for column in currency_fields} == {'c"S$"#,##0.00;-"S$"#,##0.00'}
@@ -64,7 +66,16 @@ def test_both_reports_use_the_verified_export(tmp_path):
     assert model_rows == [[row[source] for source, _, _ in COLUMNS.values()] for row in source_rows]
     visuals = [json.loads(path.read_text(encoding="utf-8")) for path in powerbi.rglob("visual.json")]
     assert sorted(item["visual"]["visualType"] for item in visuals) == [
-        "barChart", "lineChart", "slicer", "slicer", "slicer", "tableEx", "textbox",
+        "actionButton", "barChart", "lineChart", "slicer", "slicer", "slicer", "tableEx", "textbox",
+    ]
+    reset = next(item for item in visuals if item["visual"]["visualType"] == "actionButton")
+    action = reset["visual"]["visualContainerObjects"]["visualLink"][0]["properties"]
+    assert action["type"]["expr"]["Literal"]["Value"] == "'ClearAllSlicers'"
+    assert {style["selector"]["id"] for style in reset["visual"]["objects"]["fill"] if "selector" in style} == {
+        "default", "hover", "selected",
+    }
+    assert [item["visual"]["visualType"] for item in sorted(visuals, key=lambda item: item["position"]["tabOrder"])[:5]] == [
+        "textbox", "slicer", "slicer", "slicer", "actionButton",
     ]
     assert "REMOVEFILTERS(Results[Scenario label], Results[Scenario order])" in table
     assert all(f"measure '{measure}'" in table for measure in ("Revenue effect (SGD)", "Interest effect (SGD)", "Loss periods"))
