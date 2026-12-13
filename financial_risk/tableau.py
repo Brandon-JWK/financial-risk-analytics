@@ -217,8 +217,6 @@ def write_workbook(path: Path, data: bytes) -> None:
     manifest = ET.SubElement(workbook, "document-format-change-manifest")
     ET.SubElement(manifest, EXPLAIN_DATA_FEATURE + "ExplainData_AuthorControls")
     ET.SubElement(manifest, "SheetIdentifierTracking")
-    animation = ET.SubElement(ET.SubElement(workbook, "style"), "style-rule", {"element": "animation"})
-    ET.SubElement(animation, "format", {"attr": "animation-on", "value": "true"})
     _source(workbook)
     _shared_filters(workbook)
     worksheets = ET.SubElement(workbook, "worksheets")

@@ -25,8 +25,8 @@ def test_both_reports_use_the_verified_export(tmp_path):
     with ZipFile(reports / "Financial Risk.twbx") as package:
         assert package.read("Data/scenario_results.csv") == expected
         workbook = ET.fromstring(package.read("Financial Risk.twb"))
-    animation = workbook.find("./style/style-rule[@element='animation']/format[@attr='animation-on']")
-    assert animation is not None and animation.get("value") == "true"
+    # Tableau rejects workbook-level animation rules in this document format.
+    assert workbook.find("./style/style-rule[@element='animation']") is None
     currency_fields = [column for column in workbook.findall(".//column") if column.get("name", "").endswith("_sgd]")]
     assert currency_fields
     assert {column.get("default-format") for column in currency_fields} == {'c"S$"#,##0.00;-"S$"#,##0.00'}

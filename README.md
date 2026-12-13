@@ -11,7 +11,7 @@ The release contains three dashboards built from the same synthetic snapshot. Op
 | Download | How to open it |
 |---|---|
 | `index.html` | Open in a browser for the interactive demo. |
-| `Financial.Risk.twbx` | Open in Tableau Desktop. Press `F7` for Presentation Mode. Tableau uses its animation preferences when filters change. |
+| `Financial.Risk.twbx` | Download the complete packaged workbook and open it in Tableau Desktop 2026.2. Press `F7` for Presentation Mode. |
 | `financial-risk-power-bi.zip` | Select **Extract All**, then open `Risk.pbip` in Power BI Desktop. Use **Home → Refresh** if the model opens without data. Hold Ctrl while clicking **Clear filters** in Desktop edit mode. |
 | `dashboard.png` | Preview the current browser dashboard. |
 
@@ -42,7 +42,7 @@ Choose a fresh output directory. Omit `-OutputDir` to create a timestamped folde
 ## Dashboard design
 
 - Edit [`preview.html`](financial_risk/preview.html) for the browser dashboard. Use **Inspect month**, the arrow buttons or the chart to see exact values. Choose shocks from the grid or dropdowns. **Download filtered CSV** exports the selected preset and period. The browser honours your reduced-motion preference.
-- Edit [`tableau.py`](financial_risk/tableau.py) for the worksheet layouts, shared filters and workbook animation setting. **Company**, **Month** and **Scenario** apply to all three charts. Hover over a mark for exact amounts. [Tableau animation controls](https://help.tableau.com/current/pro/desktop/en-us/formatting_animations.htm)
+- Edit [`tableau.py`](financial_risk/tableau.py) for the worksheet layouts and shared filters. **Company**, **Month** and **Scenario** apply to all three charts. Hover over a mark for exact amounts.
 - Edit [`powerbi.py`](financial_risk/powerbi.py) for the native Power BI page. **Clear filters** clears the three slicers together. [`presentation.py`](financial_risk/presentation.py) holds the shared native report headings and scenario labels. [Power BI slicer controls](https://learn.microsoft.com/power-bi/create-reports/buttons-apply-all-clear-all-slicers)
 
 ### Read the results
