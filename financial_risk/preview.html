@@ -24,7 +24,21 @@
     .filters { margin: 22px 0 12px; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; }
     label { display: grid; gap: 4px; font-size: .88rem; font-weight: 650; }
     select, button.reset { min-height: 44px; padding: 7px 10px; font: inherit; color: inherit; border: 1px solid #768da2; border-radius: 8px; background: white; }
-    select { width: 100%; }
+    .select-control { position: relative; min-width: 0; }
+    .select-control::after {
+      content: "";
+      position: absolute;
+      inset-inline-end: 16px;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border: solid currentColor;
+      border-width: 0 2px 2px 0;
+      transform: translateY(-72%) rotate(45deg);
+      pointer-events: none;
+    }
+    select { appearance: none; display: block; width: 100%; padding-inline: 12px 36px; }
+    select:disabled, .select-control:has(select:disabled) { color: #64798c; }
     button { cursor: pointer; }
     button:disabled { cursor: default; }
     button.reset { padding-inline: 13px; color: #234653; font-weight: 650; }
@@ -58,9 +72,14 @@
     th { color: #4b6070; }
     td { white-space: nowrap; font-variant-numeric: tabular-nums; }
     .comparison { margin-top: 9px; }
-    .comparison tr[data-selected] { background: #e4f3ef; }
     .comparison button { border: 0; border-radius: 5px; min-height: 44px; background: transparent; color: #154a48; font: inherit; font-weight: 650; padding: 4px 6px; text-align: left; }
-    .comparison button:hover, .comparison button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 3px; }
+    .comparison button:hover { background: #eef7f5; }
+    .comparison button[aria-pressed="true"] {
+      background: #e4f3ef;
+      box-shadow: inset 0 0 0 1px #477d76;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
     .drivers { display: grid; grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)); gap: 9px 15px; padding: 13px 16px; background: #f4f9f8; border: 1px solid #d3e0e6; border-radius: 9px; margin: 15px 0; }
     .drivers div + div { border-left: 1px solid #d3e0e6; padding-left: 13px; }
     .drivers strong, .stress-summary strong { display: block; font-variant-numeric: tabular-nums; }
@@ -71,9 +90,22 @@
     .text-button:disabled { cursor: default; color: #64798c; background: #eef2f6; }
     .export-button:not(:disabled) { background: #005d57; color: white; border-color: #005d57; }
     .export-button:hover:not(:disabled) { background: #034c47; color: white; }
-    .trend-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; margin-block: 8px 10px; }
-    .trend-controls label { flex: 1 1 9rem; }
-    .trend-controls button { flex: 0 0 44px; }
+    .trend-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 8px; margin-block: 8px 10px; }
+    .trend-controls select { min-height: 48px; }
+    .month-arrow {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      border-color: #497772;
+      background: #e4f3ef;
+      color: #00524d;
+      font-size: 1.625rem;
+      line-height: 1;
+    }
+    .month-arrow.text-button:hover:not(:disabled) { background: #cde9e3; }
+    .month-arrow.text-button:active:not(:disabled) { background: #b7ded6; }
     .trend-readout { padding: 9px 11px; border-radius: 8px; background: #edf4f8; color: #33536b; font-size: .87rem; font-variant-numeric: tabular-nums; }
     .monthly-values { margin-top: 8px; font-size: .87rem; }
     .monthly-values tbody td:first-child { text-align: left; }
@@ -98,7 +130,12 @@
     details p { margin-top: 8px; }
     a { color: #075c80; }
     :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-    .stress-grid button:focus-visible { outline-offset: -3px; }
+    :is(select, button):focus-visible { outline-offset: -3px; }
+    .export-button:focus-visible { outline-color: white; outline-offset: -4px; }
+    @media (forced-colors: active) {
+      .export-button:focus-visible { outline-color: Highlight; }
+      .comparison button[aria-pressed="true"] { background: Highlight; color: HighlightText; }
+    }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .skip { position: absolute; z-index: 2; top: 8px; left: 8px; padding: 10px 16px; background: white; border-radius: 8px; transform: translateY(-160%); }
     .skip:focus { transform: none; }
@@ -152,9 +189,9 @@
 </header>
 <main id="overview" tabindex="-1">
   <section class="panel filters" aria-label="Result filters">
-    <label>Company<select id="company"><option value="">All companies</option></select></label>
-    <label>Month<select id="month"><option value="">All months</option></select></label>
-    <label>Scenario<select id="scenario"></select></label>
+    <label>Company<span class="select-control"><select id="company"><option value="">All companies</option></select></span></label>
+    <label>Month<span class="select-control"><select id="month"><option value="">All months</option></select></span></label>
+    <label>Scenario<span class="select-control"><select id="scenario"></select></span></label>
     <button type="button" class="reset" id="reset">Reset filters</button>
   </section>
   <p id="selectionNote" class="selection-note" role="status"></p>
@@ -180,9 +217,9 @@
         </div>
       </div>
       <div class="trend-controls">
-        <button type="button" class="text-button" id="trendPrevious" aria-label="Previous month">←</button>
-        <label>Inspect month<select id="trendMonth"></select></label>
-        <button type="button" class="text-button" id="trendNext" aria-label="Next month">→</button>
+        <button type="button" class="text-button month-arrow" id="trendPrevious" aria-label="Previous month">←</button>
+        <label>Inspect month<span class="select-control"><select id="trendMonth"></select></span></label>
+        <button type="button" class="text-button month-arrow" id="trendNext" aria-label="Next month">→</button>
       </div>
       <p id="trendReadout" class="trend-readout" aria-live="polite"></p>
       <details class="monthly-values">
@@ -213,8 +250,8 @@
     <h2 id="stressTitle">Shock explorer</h2>
     <p id="stressScope" class="secondary"></p>
     <div class="stress-controls">
-      <label>Revenue change<select id="shockRevenue"></select></label>
-      <label>Annual rate change<select id="shockRate"></select></label>
+      <label>Revenue change<span class="select-control"><select id="shockRevenue"></select></span></label>
+      <label>Annual rate change<span class="select-control"><select id="shockRate"></select></span></label>
     </div>
     <div class="stress-summary" aria-live="polite">
       <div><span id="stressSelection">Selected shocks</span><strong id="stressProfit">—</strong><span>Scenario pre-tax profit</span></div>
@@ -565,7 +602,6 @@
       const choices = filtered.filter((row) => row.scenario === id);
       const impact = sum(choices, "delta");
       const row = table.insertRow();
-      if (scenario === id) row.dataset.selected = "";
       const pick = document.createElement("button");
       pick.type = "button";
       pick.dataset.preset = id;
