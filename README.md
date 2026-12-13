@@ -6,16 +6,18 @@ Compare how changes in revenue and borrowing rates affect the monthly pre-tax pr
 
 ## Open the demo
 
-The private **Final Version** release contains the three dashboards and a Tableau screenshot. The downloaded dashboards include the synthetic snapshot and open offline. [GitHub release](https://github.com/Brandon-JWK/financial-risk-analytics/releases/latest)
+The release contains three dashboards built from the same synthetic snapshot. Open the downloads offline. [GitHub release](https://github.com/Brandon-JWK/financial-risk-analytics/releases/latest)
 
 | Download | How to open it |
 |---|---|
 | `index.html` | Open in a browser for the interactive demo. |
-| `Financial.Risk.twbx` | Open in Tableau Desktop. Press `F7` for Presentation Mode. |
-| `financial-risk-power-bi.zip` | Select **Extract All**, then open `Risk.pbip` in Power BI Desktop. Use **Home → Refresh** if the model opens without data. |
-| `tableau.png` | Open the Tableau dashboard screenshot in any image viewer. |
+| `Financial.Risk.twbx` | Open in Tableau Desktop. Press `F7` for Presentation Mode. Tableau uses its animation preferences when filters change. |
+| `financial-risk-power-bi.zip` | Select **Extract All**, then open `Risk.pbip` in Power BI Desktop. Use **Home → Refresh** if the model opens without data. Hold Ctrl while clicking **Clear filters** in Desktop edit mode. |
+| `dashboard.png` | Preview the current browser dashboard. |
 
-[Browser dashboard](docs/evidence/demo.png) · [Shock explorer](docs/evidence/shock-explorer.png) · [Tableau screenshot](docs/evidence/tableau.png) · [Power BI screenshot](docs/evidence/power-bi.png)
+[Browser dashboard](docs/evidence/demo.png) · [Shock explorer](docs/evidence/shock-explorer.png) · [Mobile shock explorer](docs/evidence/shock-explorer-mobile.png)
+
+[Earlier Tableau screenshot](docs/evidence/tableau.png) · [Earlier Power BI screenshot](docs/evidence/power-bi.png)
 
 ## Rebuild the full demo
 
@@ -39,10 +41,9 @@ Choose a fresh output directory. Omit `-OutputDir` to create a timestamped folde
 
 ## Dashboard design
 
-- Edit [`preview.html`](financial_risk/preview.html) for the browser layout, chart, filters, and shock explorer. Hover over the trend for monthly values or expand its table. **Download filtered CSV** exports the company-months in the selected preset.
-- Edit [`tableau.py`](financial_risk/tableau.py) for Tableau worksheet layouts, dashboard zones, the legend, and the filter cards.
-- In Tableau, **Company**, **Month** and **Scenario** apply to all three charts. Negative currency values use a leading minus sign, as in `-S$10,000.00`.
-- Edit [`powerbi.py`](financial_risk/powerbi.py) for the Power BI page, native visuals, and displayed fields. [`presentation.py`](financial_risk/presentation.py) holds the shared native report headings and scenario labels.
+- Edit [`preview.html`](financial_risk/preview.html) for the browser dashboard. Use **Inspect month**, the arrow buttons or the chart to see exact values. Choose shocks from the grid or dropdowns. **Download filtered CSV** exports the selected preset and period. The browser honours your reduced-motion preference.
+- Edit [`tableau.py`](financial_risk/tableau.py) for the worksheet layouts, shared filters and workbook animation setting. **Company**, **Month** and **Scenario** apply to all three charts. Hover over a mark for exact amounts. [Tableau animation controls](https://help.tableau.com/current/pro/desktop/en-us/formatting_animations.htm)
+- Edit [`powerbi.py`](financial_risk/powerbi.py) for the native Power BI page. **Clear filters** clears the three slicers together. [`presentation.py`](financial_risk/presentation.py) holds the shared native report headings and scenario labels. [Power BI slicer controls](https://learn.microsoft.com/power-bi/create-reports/buttons-apply-all-clear-all-slicers)
 
 ### Read the results
 
