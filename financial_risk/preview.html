@@ -30,10 +30,10 @@
       position: absolute;
       inset-inline-end: 16px;
       top: 50%;
-      width: 8px;
-      height: 8px;
+      width: 10px;
+      height: 10px;
       border: solid currentColor;
-      border-width: 0 2px 2px 0;
+      border-width: 0 3px 3px 0;
       transform: translateY(-72%) rotate(45deg);
       pointer-events: none;
     }
@@ -101,11 +101,27 @@
       border-color: #497772;
       background: #e4f3ef;
       color: #00524d;
-      font-size: 1.625rem;
-      line-height: 1;
     }
     .month-arrow.text-button:hover:not(:disabled) { background: #cde9e3; }
     .month-arrow.text-button:active:not(:disabled) { background: #b7ded6; }
+    .month-arrow-icon { position: relative; width: 20px; height: 20px; }
+    .month-arrow-previous .month-arrow-icon { transform: rotate(180deg); }
+    .month-arrow-icon::before, .month-arrow-icon::after { content: ""; position: absolute; top: 50%; }
+    .month-arrow-icon::before {
+      left: 0;
+      width: 18px;
+      border-top: 3px solid currentColor;
+      border-radius: 2px;
+      transform: translateY(-50%);
+    }
+    .month-arrow-icon::after {
+      right: 2px;
+      width: 11px;
+      height: 11px;
+      border: solid currentColor;
+      border-width: 3px 3px 0 0;
+      transform: translateY(-50%) rotate(45deg);
+    }
     .trend-readout { padding: 9px 11px; border-radius: 8px; background: #edf4f8; color: #33536b; font-size: .87rem; font-variant-numeric: tabular-nums; }
     .monthly-values { margin-top: 8px; font-size: .87rem; }
     .monthly-values tbody td:first-child { text-align: left; }
@@ -130,9 +146,12 @@
     details p { margin-top: 8px; }
     a { color: #075c80; }
     :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-    :is(select, button):focus-visible { outline-offset: -3px; }
+    button:focus-visible { outline-offset: -3px; }
+    select:focus, .month-arrow:focus-visible { border: 3px solid var(--focus); outline: none; }
+    select:focus { padding-block: 5px; padding-inline: 10px 34px; }
     .export-button:focus-visible { outline-color: white; outline-offset: -4px; }
     @media (forced-colors: active) {
+      select:focus, .month-arrow:focus-visible { border-color: Highlight; }
       .export-button:focus-visible { outline-color: Highlight; }
       .comparison button[aria-pressed="true"] { background: Highlight; color: HighlightText; }
     }
@@ -217,9 +236,13 @@
         </div>
       </div>
       <div class="trend-controls">
-        <button type="button" class="text-button month-arrow" id="trendPrevious" aria-label="Previous month">←</button>
+        <button type="button" class="text-button month-arrow month-arrow-previous" id="trendPrevious" aria-label="Previous month">
+          <span class="month-arrow-icon" aria-hidden="true"></span>
+        </button>
         <label>Inspect month<span class="select-control"><select id="trendMonth"></select></span></label>
-        <button type="button" class="text-button month-arrow" id="trendNext" aria-label="Next month">→</button>
+        <button type="button" class="text-button month-arrow" id="trendNext" aria-label="Next month">
+          <span class="month-arrow-icon" aria-hidden="true"></span>
+        </button>
       </div>
       <p id="trendReadout" class="trend-readout" aria-live="polite"></p>
       <details class="monthly-values">
